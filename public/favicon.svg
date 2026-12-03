@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFCAD4" />
+      <stop offset="100%" stop-color="#F48FB1" />
+    </linearGradient>
+    <linearGradient id="brain" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF7" />
+      <stop offset="100%" stop-color="#FFE5D9" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="url(#bg)" />
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="none" stroke="#FFFDF7" stroke-width="3" opacity="0.65" />
+  <g fill="url(#brain)" stroke="#5C4742" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M64 36c-9-8-24-4-27 8-9 2-14 13-9 22-6 8-2 21 8 24 4 8 17 11 25 5V36z" />
+    <path d="M64 36c9-8 24-4 27 8 9 2 14 13 9 22 6 8 2 21-8 24-4 8-17 11-25 5V36z" />
+    <path d="M46 52c4-2 9 0 11 4M44 68c4 2 9 1 12-2M82 52c-4-2-9 0-11 4M84 68c-4 2-9 1-12-2" fill="none" />
+  </g>
+  <path d="M101 24l2.5 5.5L109 32l-5.5 2.5L101 40l-2.5-5.5L93 32l5.5-2.5z" fill="#FFF3B0" stroke="#5C4742" stroke-width="2" stroke-linejoin="round" />
+  <circle cx="26" cy="98" r="5" fill="#FFF3B0" stroke="#5C4742" stroke-width="2" />
+</svg>

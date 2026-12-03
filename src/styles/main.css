@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+@theme {
+  --font-cute: "Mali", cursive, sans-serif;
+  --font-sans: "Prompt", sans-serif;
+
+  --color-cream: #FFFDF7;
+  --color-peach: #FFE5D9;
+  --color-blush: #FFCAD4;
+  --color-roseCute: #F48FB1;
+  --color-mint: #D8F3DC;
+  --color-mintDark: #52B788;
+  --color-skyCute: #D8ECFF;
+  --color-lavender: #EDE7F6;
+  --color-butter: #FFF3B0;
+  --color-cocoa: #5C4742;
+}
+
+/* พื้นหลังพาสเทลลายจุดน่ารัก */
+body {
+  font-family: "Mali", "Prompt", sans-serif;
+  background-color: #FFFDF7;
+  background-image:
+    radial-gradient(#FFD6E0 1.5px, transparent 1.5px),
+    radial-gradient(#D8ECFF 1.5px, #FFFDF7 1.5px);
+  background-size: 32px 32px;
+  background-position: 0 0, 16px 16px;
+  color: #5C4742;
+  overflow-x: hidden;
+}
+
+/* Focus ring ที่ชัดเจนสำหรับคีย์บอร์ด */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 3px solid #F48FB1;
+  outline-offset: 2px;
+}
+
+/* ปุ่มสไตล์น่ารักแบบกดยุบได้ (3D Kawaii Button) */
+.btn-kawaii {
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+  box-shadow: 0 5px 0 rgba(92, 71, 66, 0.18);
+}
+
+.btn-kawaii:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 rgba(92, 71, 66, 0.18);
+}
+
+.btn-kawaii:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 rgba(92, 71, 66, 0.18);
+}
+
+.btn-kawaii:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: translateY(2px);
+}
+
+/* การ์ดพาสเทลนุ่มนวล */
+.card-cute {
+  background: rgba(255, 255, 255, 0.94);
+  border: 2.5px solid #FFE0E9;
+  box-shadow: 0 8px 24px rgba(244, 143, 177, 0.12);
+}
+
+/* แอนิเมชันลอยเบาๆ */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(2deg); }
+}
+
+.animate-float {
+  animation: floatSlow 3.5s ease-in-out infinite;
+}
+
+/* แอนิเมชันเด้งเมื่อการ์ดปรากฏ */
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.82); }
+  75% { transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.animate-pop {
+  animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+/* แอนิเมชันเตือนเวลาใกล้หมด */
+@keyframes pulseUrgent {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.timer-urgent {
+  animation: pulseUrgent 0.6s ease-in-out infinite;
+}
+
+/* พื้นที่กระดานวาดเขียน */
+.canvas-wrapper {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background-color: #FFFFFF;
+  background-image:
+    linear-gradient(#F3F4F6 1px, transparent 1px),
+    linear-gradient(90deg, #F3F4F6 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* สโครลบาร์น่ารัก */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FFF5F8;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #FFCAD4;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #F48FB1;
+}

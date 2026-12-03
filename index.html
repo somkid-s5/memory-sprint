@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>น้องจำเก่ง — ฝึกเกมความจำ 20 ภาพ</title>
+  <meta name="description" content="เกมฝึกสมองประลองความจำ 20 ภาพ รองรับทั้งพิมพ์จดและวาดเขียนด้วยมือ จับเวลาแม่นยำ พร้อมระบบสถิติและการแชร์ผลคะแนน" />
+  <meta name="theme-color" content="#F48FB1" />
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://jamgeng.smart-th.com/" />
+  <meta property="og:title" content="น้องจำเก่ง — ฝึกเกมความจำ 20 ภาพ" />
+  <meta property="og:description" content="โหมดซ้อมแข่งความจำสุดคิวท์ จำภาพ 20 รูป แล้วพิมพ์จดหรือวาดเขียนแข่งกับเวลา!" />
+
+  <!-- Icons & PWA Manifest -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+
+  <!-- Google Fonts: Mali & Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ================= แถบด้านบน (Header) ================= -->
+  <header class="w-full sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b-2 border-pink-100">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- โลโก้ -->
+      <button id="logoHomeBtn" type="button" class="flex items-center gap-2.5 text-left group">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pink-300 to-rose-400 flex items-center justify-center text-2xl shadow-sm group-hover:scale-105 transition">
+          🧠
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-cocoa leading-tight">น้องจำเก่ง</h1>
+          <p class="text-xs text-pink-400 font-medium">ฝึกความจำ 20 ภาพ พิชิตแชมป์บริษัท ✨</p>
+        </div>
+      </button>
+
+      <!-- ปุ่มควบคุมด้านขวา -->
+      <div class="flex items-center gap-2">
+        <!-- สถิติสูงสุด -->
+        <div id="bestScoreBadge" class="hidden sm:flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full text-xs font-semibold text-amber-700">
+          <span>🏆 สูงสุด:</span>
+          <span id="bestScoreText">0/20</span>
+        </div>
+
+        <!-- เปิดประวัติการเล่น -->
+        <button id="openHistoryBtn" type="button" title="ประวัติและสถิติ" aria-label="เปิดประวัติและสถิติ"
+          class="px-3 h-10 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 flex items-center justify-center gap-1 text-xs sm:text-sm font-bold text-sky-700 transition">
+          <span>📊</span>
+          <span class="hidden sm:inline">สถิติ</span>
+        </button>
+
+        <!-- เปิด/ปิดเสียง -->
+        <button id="soundToggleBtn" type="button" title="เปิด/ปิดเสียง" aria-label="เปิดหรือปิดเสียงเอฟเฟกต์"
+          class="w-10 h-10 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 flex items-center justify-center text-lg transition">
+          🔊
+        </button>
+
+        <!-- ปุ่มกลับหน้าหลัก (แสดงเฉพาะตอนเล่น) -->
+        <button id="headerHomeBtn" type="button"
+          class="hidden px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs sm:text-sm font-semibold transition">
+          🏠 หน้าแรก
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= กล่องแจ้งเตือนแบบน่ารัก ================= -->
+  <div id="toastContainer" aria-live="polite" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-[90%] max-w-md"></div>
+
+  <!-- Modal ยืนยันแบบกำหนดเอง -->
+  <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-cocoa/40 backdrop-blur-xs p-4">
+    <div class="card-cute rounded-3xl p-6 max-w-sm w-full text-center animate-pop bg-white">
+      <div id="confirmEmoji" class="text-4xl mb-2">🥺</div>
+      <h3 id="confirmTitle" class="text-lg font-bold text-cocoa mb-1">กลับไปหน้าแรกไหม?</h3>
+      <p id="confirmDesc" class="text-sm text-slate-500 mb-5">ข้อมูลการเล่นในรอบนี้จะถูกรีเซ็ตนะ</p>
+      <div class="flex gap-3 justify-center">
+        <button id="confirmCancelBtn" type="button" class="btn-kawaii flex-1 py-2.5 px-4 rounded-2xl bg-slate-100 text-slate-600 font-bold text-sm">
+          อยู่ต่อดีกว่า
+        </button>
+        <button id="confirmOkBtn" type="button" class="btn-kawaii flex-1 py-2.5 px-4 rounded-2xl bg-rose-400 text-white font-bold text-sm">
+          ตกลงเลย
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal ประวัติและสถิติการฝึก -->
+  <div id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-cocoa/40 backdrop-blur-xs p-4">
+    <div class="card-cute rounded-3xl p-5 sm:p-6 max-w-lg w-full bg-white animate-pop max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">📊</span>
+          <h3 id="historyModalTitle" class="text-lg sm:text-xl font-bold text-cocoa">ประวัติการฝึกซ้อม</h3>
+        </div>
+        <button id="closeHistoryBtn" type="button" aria-label="ปิดหน้าต่างสถิติ"
+          class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- สรุปสถิติรวม -->
+      <div class="grid grid-cols-3 gap-2.5 mb-4 text-center">
+        <div class="bg-pink-50 border border-pink-100 rounded-2xl p-3">
+          <div class="text-xs text-pink-500 font-bold">เล่นไปแล้ว</div>
+          <div id="histTotalGames" class="text-xl font-bold text-cocoa mt-0.5">0 รอบ</div>
+        </div>
+        <div class="bg-amber-50 border border-amber-100 rounded-2xl p-3">
+          <div class="text-xs text-amber-600 font-bold">สถิติสูงสุด</div>
+          <div id="histBestScore" class="text-xl font-bold text-cocoa mt-0.5">0%</div>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3">
+          <div class="text-xs text-emerald-600 font-bold">ค่าเฉลี่ย</div>
+          <div id="histAvgPercent" class="text-xl font-bold text-cocoa mt-0.5">0%</div>
+        </div>
+      </div>
+
+      <!-- รายการรอบล่าสุด -->
+      <div id="historyListContainer" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[140px]">
+        <!-- เติมด้วย JS -->
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-pink-100 flex items-center justify-between gap-2">
+        <button id="clearHistoryBtn" type="button"
+          class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs font-bold transition disabled:opacity-40">
+          🗑️ ล้างประวัติทั้งหมด
+        </button>
+        <button id="closeHistoryFooterBtn" type="button"
+          class="btn-kawaii px-5 py-2 rounded-2xl bg-rose-400 text-white text-sm font-bold">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= เนื้อหาหลัก ================= -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-5 sm:py-8">
+
+    <!-- =========================================================
+         หน้า 1: หน้าแรกและตั้งค่า (HOME / LOBBY)
+    ========================================================== -->
+    <section id="screen-home" class="max-w-3xl mx-auto">
+      <div class="card-cute rounded-[2rem] p-6 sm:p-8 text-center relative overflow-hidden">
+        <!-- ตกแต่งมุม -->
+        <div class="absolute -top-4 -right-4 text-6xl opacity-20 select-none pointer-events-none">🌸</div>
+        <div class="absolute -bottom-4 -left-4 text-6xl opacity-20 select-none pointer-events-none">⭐</div>
+
+        <div class="inline-flex items-center gap-2 bg-pink-50 border border-pink-200 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-pink-500 mb-4">
+          <span>🎯</span> โหมดซ้อมแข่งความจำสุดคิวท์ • คลัง 108 ภาพ
+        </div>
+
+        <div class="text-6xl sm:text-7xl mb-3 animate-float">🐰💭✨</div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-cocoa mb-2">พร้อมฝึกสมองประลองความจำหรือยัง?</h2>
+        <p class="text-sm sm:text-base text-slate-500 max-w-xl mx-auto mb-5 leading-relaxed">
+          ระบบจะสุ่มภาพน่ารักๆ มาให้ดูตามเวลาที่กำหนด จากนั้นกดปุ่ม <strong class="text-rose-500">พร้อม</strong> เพื่อเริ่มจับเวลาจดคำตอบ รองรับทั้ง <strong class="text-sky-600">พิมพ์จด</strong> และ <strong class="text-emerald-600">วาด/เขียนด้วยมือ</strong> พอหมดเวลาจะล็อกกระดานทันที แล้วมาตรวจเฉลยเทียบกันเลย!
+        </p>
+
+        <!-- แถบสถิติย่อ (แสดงเมื่อเคยเล่นอย่างน้อย 1 รอบ) -->
+        <div id="homeStatsStrip" class="hidden mb-5 bg-amber-50/70 border border-amber-200 rounded-2xl px-4 py-2.5 flex items-center justify-center gap-4 sm:gap-6 flex-wrap text-xs sm:text-sm font-semibold text-amber-800">
+          <span>🎮 เล่นแล้ว <strong id="homeGamesPlayed">0</strong> รอบ</span>
+          <span>🏆 สูงสุด <strong id="homeBestScore">0/20</strong></span>
+          <span>📈 เฉลี่ย <strong id="homeAvgPercent">0%</strong></span>
+        </div>
+
+        <!-- การ์ดตั้งค่าเวลา จำนวนภาพ และหมวดหมู่ -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6 text-left">
+          <!-- จำนวนภาพ -->
+          <div class="bg-pink-50/70 border-2 border-pink-100 rounded-2xl p-3.5">
+            <label for="settingCount" class="block text-xs font-bold text-pink-500 mb-1.5">🖼️ จำนวนภาพให้จำ</label>
+            <select id="settingCount" class="w-full bg-white border-2 border-pink-200 rounded-xl px-3 py-2 text-sm font-bold text-cocoa focus:outline-none focus:border-rose-400">
+              <option value="12">12 ภาพ (วอร์มอัพ)</option>
+              <option value="16">16 ภาพ (กำลังดี)</option>
+              <option value="20" selected>20 ภาพ (มาตรฐานแข่งจริง)</option>
+              <option value="24">24 ภาพ (โหดสุดๆ)</option>
+            </select>
+          </div>
+
+          <!-- เวลาจำ -->
+          <div class="bg-sky-50/70 border-2 border-sky-100 rounded-2xl p-3.5">
+            <label for="settingMemorizeTime" class="block text-xs font-bold text-sky-600 mb-1.5">👀 เวลาจดจำภาพ</label>
+            <select id="settingMemorizeTime" class="w-full bg-white border-2 border-sky-200 rounded-xl px-3 py-2 text-sm font-bold text-cocoa focus:outline-none focus:border-sky-400">
+              <option value="10">10 วินาที (สปีดรัน)</option>
+              <option value="15">15 วินาที (ยาก)</option>
+              <option value="20" selected>20 วินาที (มาตรฐาน)</option>
+              <option value="30">30 วินาที (ฝึกซ้อม)</option>
+              <option value="45">45 วินาที (ชิลล์ๆ)</option>
+            </select>
+          </div>
+
+          <!-- เวลาจด -->
+          <div class="bg-emerald-50/70 border-2 border-emerald-100 rounded-2xl p-3.5">
+            <label for="settingRecallTime" class="block text-xs font-bold text-emerald-600 mb-1.5">✍️ เวลาเขียน/พิมพ์จด</label>
+            <select id="settingRecallTime" class="w-full bg-white border-2 border-emerald-200 rounded-xl px-3 py-2 text-sm font-bold text-cocoa focus:outline-none focus:border-emerald-400">
+              <option value="20" selected>20 วินาที (มาตรฐาน)</option>
+              <option value="30">30 วินาที (ฝึกซ้อม)</option>
+              <option value="45">45 วินาที (สบายๆ)</option>
+              <option value="60">60 วินาที (จดละเอียด)</option>
+            </select>
+          </div>
+
+          <!-- หมวดหมู่ภาพ -->
+          <div class="bg-purple-50/70 border-2 border-purple-100 rounded-2xl p-3.5">
+            <label for="settingCategory" class="block text-xs font-bold text-purple-600 mb-1.5">🗂️ หมวดหมู่ภาพ</label>
+            <select id="settingCategory" class="w-full bg-white border-2 border-purple-200 rounded-xl px-3 py-2 text-sm font-bold text-cocoa focus:outline-none focus:border-purple-400">
+              <option value="all" selected>🌈 ทุกหมวด (108 ภาพ)</option>
+              <option value="food">🍓 อาหารและผลไม้</option>
+              <option value="animals">🐰 สัตว์น่ารัก</option>
+              <option value="nature">🌻 ธรรมชาติ</option>
+              <option value="vehicles">🚗 ยานพาหนะ</option>
+              <option value="objects">🎒 ของใช้ออฟฟิศ</option>
+              <option value="activities">🎸 ดนตรีและกีฬา</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ขั้นตอนการเล่นแบบย่อ -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-7 text-xs sm:text-sm">
+          <div class="bg-white border border-pink-100 rounded-2xl p-3">
+            <div class="text-2xl mb-1">1️⃣</div>
+            <div class="font-bold text-cocoa">จำภาพให้แม่น</div>
+            <div id="step1Summary" class="text-xs text-slate-400">ดูภาพ 20 รูปใน 20 วิ</div>
+          </div>
+          <div class="bg-white border border-sky-100 rounded-2xl p-3">
+            <div class="text-2xl mb-1">2️⃣</div>
+            <div class="font-bold text-cocoa">พิมพ์หรือวาดจด</div>
+            <div class="text-xs text-slate-400">หมดเวลาล็อกทันที</div>
+          </div>
+          <div class="bg-white border border-emerald-100 rounded-2xl p-3">
+            <div class="text-2xl mb-1">3️⃣</div>
+            <div class="font-bold text-cocoa">เทียบเฉลย & แชร์</div>
+            <div class="text-xs text-slate-400">ตรวจคะแนน + บันทึกสถิติ</div>
+          </div>
+        </div>
+
+        <!-- ปุ่มเริ่มเกม -->
+        <button id="startGameBtn" type="button"
+          class="btn-kawaii w-full sm:w-auto px-10 py-4 rounded-3xl bg-gradient-to-r from-rose-400 to-pink-400 text-white text-lg sm:text-xl font-bold tracking-wide inline-flex items-center justify-center gap-2">
+          <span>🚀 เริ่มเกมเลย!</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         หน้า 2: ช่วงจดจำภาพ (MEMORIZE PHASE)
+    ========================================================== -->
+    <section id="screen-memorize" class="hidden">
+      <!-- แถบสถานะและจับเวลา -->
+      <div class="card-cute rounded-3xl p-4 sm:p-5 mb-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="w-11 h-11 rounded-2xl bg-pink-100 flex items-center justify-center text-2xl">👀</span>
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-cocoa">ช่วงจดจำภาพ!</h2>
+            <p class="text-xs sm:text-sm text-slate-500">จำให้ได้มากที่สุดเลยนะ มีทั้งหมด <span id="memTotalCount" class="font-bold text-rose-500">20</span> ภาพ</p>
+          </div>
+        </div>
+
+        <!-- ตัวจับเวลาใหญ่ชัดเจน -->
+        <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+          <div id="memTimerBox" class="flex items-center gap-2 bg-rose-50 border-2 border-rose-200 px-5 py-2 rounded-2xl">
+            <span class="text-xl">⏱️</span>
+            <span id="memTimerText" class="text-2xl sm:text-3xl font-bold text-rose-500 tabular-nums">20</span>
+            <span class="text-xs font-bold text-rose-400">วิ</span>
+          </div>
+
+          <button id="finishMemorizeBtn" type="button"
+            class="btn-kawaii px-4 py-2.5 rounded-2xl bg-amber-300 text-cocoa font-bold text-xs sm:text-sm whitespace-nowrap">
+            จำเสร็จแล้ว ⏭️
+          </button>
+        </div>
+      </div>
+
+      <!-- แถบ Progress Bar เวลา -->
+      <div class="w-full h-3.5 bg-pink-100 rounded-full overflow-hidden mb-5 p-0.5">
+        <div id="memProgressBar" class="h-full bg-gradient-to-r from-pink-400 via-rose-400 to-amber-400 rounded-full" style="width: 100%"></div>
+      </div>
+
+      <!-- ตารางแสดงภาพ -->
+      <div id="memorizeGrid" class="grid grid-cols-4 sm:grid-cols-5 gap-2.5 sm:gap-4">
+        <!-- การ์ดภาพถูกสร้างด้วย JS -->
+      </div>
+    </section>
+
+    <!-- =========================================================
+         หน้า 3: พักเตรียมตัวก่อนจด (READY TRANSITION)
+    ========================================================== -->
+    <section id="screen-ready" class="hidden max-w-xl mx-auto mt-4">
+      <div class="card-cute rounded-[2rem] p-7 sm:p-10 text-center animate-pop">
+        <div class="text-6xl mb-4 animate-float">🔔✨</div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-cocoa mb-2">หมดเวลาจำภาพแล้ว!</h2>
+        <p class="text-sm sm:text-base text-slate-500 mb-6 leading-relaxed">
+          สูดหายใจเข้าลึกๆ เตรียมนิ้วหรือปากกาให้พร้อมนะ<br />
+          เมื่อกดปุ่มด้านล่าง จะเริ่มจับเวลา <strong id="readyRecallSeconds" class="text-emerald-600 text-lg">20 วินาที</strong> สำหรับจดคำตอบทันที!
+        </p>
+
+        <!-- เลือกรูปแบบเริ่มต้นที่จะใช้จด -->
+        <div class="bg-pink-50/70 border border-pink-100 rounded-2xl p-4 mb-6">
+          <p class="text-xs font-bold text-pink-500 mb-2.5">เลือกโหมดจดเริ่มต้นที่ถนัด (สลับได้ตลอดเวลาตอนจด)</p>
+          <div class="grid grid-cols-3 gap-2 text-xs sm:text-sm">
+            <button type="button" id="pref-both" data-pref-mode="both"
+              class="pref-btn py-2.5 px-2 rounded-xl border-2 border-rose-400 bg-rose-50 font-bold text-rose-600 transition">
+              ✨ ทั้งพิมพ์+วาด
+            </button>
+            <button type="button" id="pref-type" data-pref-mode="type"
+              class="pref-btn py-2.5 px-2 rounded-xl border-2 border-transparent bg-white font-semibold text-slate-600 transition">
+              ⌨️ พิมพ์จด
+            </button>
+            <button type="button" id="pref-draw" data-pref-mode="draw"
+              class="pref-btn py-2.5 px-2 rounded-xl border-2 border-transparent bg-white font-semibold text-slate-600 transition">
+              🎨 วาด/เขียนจด
+            </button>
+          </div>
+        </div>
+
+        <button id="startRecallBtn" type="button"
+          class="btn-kawaii w-full sm:w-auto px-10 py-4 rounded-3xl bg-gradient-to-r from-emerald-400 to-teal-400 text-white text-lg sm:text-xl font-bold">
+          ✍️ พร้อมแล้ว! ไปจดคำตอบกันเลย
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         หน้า 4: ช่วงจดคำตอบ พิมพ์ + วาดเขียน (RECALL PHASE)
+    ========================================================== -->
+    <section id="screen-recall" class="hidden">
+      <!-- แถบสถานะบนสุด -->
+      <div class="card-cute rounded-3xl p-4 mb-4 flex flex-col md:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3 w-full md:w-auto">
+          <span id="recallStatusIcon" class="w-11 h-11 rounded-2xl bg-emerald-100 flex items-center justify-center text-2xl">✍️</span>
+          <div>
+            <h2 id="recallTitle" class="text-lg sm:text-xl font-bold text-cocoa">รีบจดสิ่งที่จำได้กันเลย!</h2>
+            <p id="recallSubtitle" class="text-xs sm:text-sm text-slate-500">พิมพ์แล้วกด Enter หรือวาด/เขียนบนกระดานได้เลย</p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between md:justify-end gap-2.5 w-full md:w-auto">
+          <!-- นาฬิกาจับเวลา -->
+          <div id="recallTimerBox" class="flex items-center gap-2 bg-emerald-50 border-2 border-emerald-200 px-4 py-2 rounded-2xl">
+            <span class="text-xl">⏳</span>
+            <span id="recallTimerText" class="text-2xl sm:text-3xl font-bold text-emerald-600 tabular-nums">20</span>
+            <span class="text-xs font-bold text-emerald-500">วิ</span>
+          </div>
+
+          <!-- ปุ่มเสร็จแล้ว / ดูเฉลย -->
+          <button id="finishRecallBtn" type="button"
+            class="btn-kawaii px-4 py-2.5 rounded-2xl bg-rose-400 text-white font-bold text-xs sm:text-sm whitespace-nowrap">
+            จดเสร็จแล้ว ดูเฉลย 🏁
+          </button>
+        </div>
+      </div>
+
+      <!-- แถบ Progress Bar -->
+      <div class="w-full h-3 bg-emerald-100 rounded-full overflow-hidden mb-4 p-0.5">
+        <div id="recallProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full" style="width: 100%"></div>
+      </div>
+
+      <!-- แบนเนอร์แจ้งเตือนเมื่อหมดเวลาและล็อกกระดานแล้ว -->
+      <div id="lockedBanner" class="hidden mb-4 bg-gradient-to-r from-rose-400 to-pink-500 text-white rounded-3xl p-4 sm:p-5 shadow-lg animate-pop flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3 text-center sm:text-left">
+          <span class="text-3xl">🔒</span>
+          <div>
+            <h3 class="text-lg font-bold">หมดเวลาแล้ว! ระบบล็อกการพิมพ์และวาดเรียบร้อย</h3>
+            <p class="text-xs sm:text-sm text-pink-100">ไม่สามารถแก้ไขเพิ่มเติมได้แล้ว ไปดูเฉลยและตรวจคะแนนกันเถอะ!</p>
+          </div>
+        </div>
+        <button id="goToRevealBtn" type="button"
+          class="btn-kawaii px-6 py-3 rounded-2xl bg-white text-rose-500 font-bold text-sm sm:text-base whitespace-nowrap">
+          🎉 ดูเฉลยและเทียบคำตอบ
+        </button>
+      </div>
+
+      <!-- ปุ่มสลับมุมมอง (พิมพ์ / วาด / คู่กัน) -->
+      <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+        <div class="inline-flex bg-white border-2 border-pink-100 p-1 rounded-2xl gap-1">
+          <button type="button" id="tab-both" data-view-mode="both"
+            class="view-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">
+            ✨ คู่กัน
+          </button>
+          <button type="button" id="tab-type" data-view-mode="type"
+            class="view-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">
+            ⌨️ พิมพ์จด
+          </button>
+          <button type="button" id="tab-draw" data-view-mode="draw"
+            class="view-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">
+            🎨 วาด/เขียนจด
+          </button>
+        </div>
+
+        <div class="text-xs text-slate-400 font-medium">
+          💡 จดได้ทั้งสองอย่างพร้อมกัน (กด Ctrl+Z เพื่อย้อนเส้นวาด)
+        </div>
+      </div>
+
+      <!-- พื้นที่จดคำตอบ -->
+      <div id="recallWorkspace" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+        <!-- ========== กล่องที่ 1: โหมดพิมพ์จด ========== -->
+        <div id="panel-type" class="card-cute rounded-3xl p-4 sm:p-5 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xl">⌨️</span>
+              <h3 class="font-bold text-cocoa text-base">พิมพ์คำตอบ</h3>
+              <span id="typedCountBadge" class="bg-sky-100 text-sky-700 text-xs font-bold px-2.5 py-0.5 rounded-full">0 คำ</span>
+            </div>
+            <button id="clearTypedBtn" type="button"
+              class="text-xs font-bold text-rose-400 hover:text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-xl transition disabled:opacity-40">
+              🗑️ ล้างคำทั้งหมด
+            </button>
+          </div>
+
+          <!-- ช่องพิมพ์เพิ่มคำไวๆ -->
+          <div class="flex gap-2 mb-3">
+            <input id="wordQuickInput" type="text" autocomplete="off"
+              placeholder="พิมพ์ชื่อภาพแล้วกด Enter (เช่น แมว กล้วย)..."
+              class="flex-1 bg-sky-50/50 border-2 border-sky-200 focus:border-sky-400 focus:bg-white rounded-2xl px-4 py-2.5 text-sm sm:text-base font-medium text-cocoa focus:outline-none disabled:bg-slate-100 disabled:text-slate-400" />
+            <button id="addWordBtn" type="button"
+              class="btn-kawaii px-4 py-2.5 rounded-2xl bg-sky-400 text-white font-bold text-sm whitespace-nowrap">
+              ➕ เพิ่ม
+            </button>
+          </div>
+
+          <!-- รายการคำที่พิมพ์เป็นป้ายน่ารัก -->
+          <div id="typedChipsBox" class="min-h-[96px] max-h-[160px] overflow-y-auto bg-pink-50/40 border-2 border-dashed border-pink-200 rounded-2xl p-3 mb-3 flex flex-wrap content-start gap-2">
+            <span class="text-xs text-slate-400 m-auto">คำที่เพิ่มจะมาเรียงน่ารักๆ ตรงนี้ (กด ✕ ลบคำผิดได้)</span>
+          </div>
+
+          <!-- พิมพ์รัวๆ แบบโน้ตอิสระ -->
+          <div class="flex-1 flex flex-col">
+            <div class="flex items-center justify-between mb-1">
+              <label for="freeNotesTextarea" class="text-xs font-bold text-slate-500">📝 หรือพิมพ์รัวๆ ในช่องนี้ได้เลย (เว้นวรรคหรือขึ้นบรรทัดใหม่):</label>
+            </div>
+            <textarea id="freeNotesTextarea" rows="4"
+              placeholder="พิมพ์คำตอบรัวๆ ตรงนี้ก็ได้นะ เช่น แอปเปิ้ล, กาแฟ, ช้าง, รถไฟ..."
+              class="w-full flex-1 bg-amber-50/40 border-2 border-amber-200 focus:border-amber-400 focus:bg-white rounded-2xl p-3 text-sm sm:text-base text-cocoa focus:outline-none resize-none disabled:bg-slate-100 disabled:text-slate-400"></textarea>
+          </div>
+        </div>
+
+        <!-- ========== กล่องที่ 2: โหมดวาด/เขียนจดด้วยมือ ========== -->
+        <div id="panel-draw" class="card-cute rounded-3xl p-4 sm:p-5 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span class="text-xl">🎨</span>
+              <h3 class="font-bold text-cocoa text-base">กระดานเขียน / วาดจด</h3>
+            </div>
+
+            <!-- ปุ่มเครื่องมือวาด -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="toolPenBtn" type="button"
+                class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-400 text-white transition disabled:opacity-40">
+                ✏️ ปากกา
+              </button>
+              <button id="toolEraserBtn" type="button"
+                class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition disabled:opacity-40">
+                🧽 ยางลบ
+              </button>
+              <button id="toolUndoBtn" type="button"
+                class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-700 hover:bg-amber-200 transition disabled:opacity-40">
+                ↩️ ย้อนกลับ
+              </button>
+              <button id="toolClearCanvasBtn" type="button"
+                class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-500 hover:bg-rose-100 transition disabled:opacity-40">
+                🗑️ ล้างกระดาน
+              </button>
+            </div>
+          </div>
+
+          <!-- เลือกสีปากกาและขนาดเส้น -->
+          <div class="flex items-center justify-between gap-2 mb-2.5 bg-slate-50 px-3 py-1.5 rounded-2xl flex-wrap">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-slate-400 mr-1">สี:</span>
+              <button type="button" data-color="#5C4742" aria-label="สีน้ำตาลโกโก้" title="สีน้ำตาลโกโก้"
+                class="color-dot w-6 h-6 rounded-full bg-[#5C4742] ring-2 ring-offset-1 ring-rose-400"></button>
+              <button type="button" data-color="#E11D48" aria-label="สีชมพูแดง" title="สีชมพูแดง"
+                class="color-dot w-6 h-6 rounded-full bg-[#E11D48]"></button>
+              <button type="button" data-color="#2563EB" aria-label="สีน้ำเงิน" title="สีน้ำเงิน"
+                class="color-dot w-6 h-6 rounded-full bg-[#2563EB]"></button>
+              <button type="button" data-color="#059669" aria-label="สีเขียว" title="สีเขียว"
+                class="color-dot w-6 h-6 rounded-full bg-[#059669]"></button>
+              <button type="button" data-color="#9333EA" aria-label="สีม่วง" title="สีม่วง"
+                class="color-dot w-6 h-6 rounded-full bg-[#9333EA]"></button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-slate-400">ขนาด:</span>
+              <button type="button" data-size="3" id="size-3" class="size-btn px-2 py-0.5 rounded-lg text-xs font-bold bg-rose-100 text-rose-600">เล็ก</button>
+              <button type="button" data-size="6" id="size-6" class="size-btn px-2 py-0.5 rounded-lg text-xs font-bold bg-white text-slate-500">กลาง</button>
+              <button type="button" data-size="11" id="size-11" class="size-btn px-2 py-0.5 rounded-lg text-xs font-bold bg-white text-slate-500">ใหญ่</button>
+            </div>
+          </div>
+
+          <!-- กระดาน Canvas -->
+          <div id="canvasContainer" class="canvas-wrapper relative w-full h-[300px] sm:h-[340px] rounded-2xl border-2 border-pink-200 overflow-hidden cursor-crosshair">
+            <canvas id="drawCanvas" class="w-full h-full block"></canvas>
+            <!-- แถบปิดทับเมื่อหมดเวลา -->
+            <div id="canvasLockOverlay" class="hidden absolute inset-0 bg-slate-900/10 backdrop-blur-[1px] flex items-center justify-center pointer-events-auto">
+              <span class="bg-white/95 border-2 border-rose-300 text-rose-500 font-bold px-4 py-2 rounded-2xl shadow-md text-sm">
+                🔒 ล็อกกระดานแล้ว (หมดเวลา)
+              </span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =========================================================
+         หน้า 5: เฉลยและเปรียบเทียบกับสิ่งที่จด (REVEAL & COMPARE)
+    ========================================================== -->
+    <section id="screen-reveal" class="hidden">
+      <!-- สรุปคะแนนด้านบน -->
+      <div class="card-cute rounded-[2rem] p-5 sm:p-6 mb-5 bg-gradient-to-br from-white via-pink-50/40 to-amber-50/40">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-4 text-center md:text-left flex-col sm:flex-row">
+            <div id="scoreEmoji" class="w-16 h-16 rounded-3xl bg-amber-100 flex items-center justify-center text-4xl shadow-inner">
+              🏆
+            </div>
+            <div>
+              <div class="inline-block bg-pink-100 text-rose-500 text-xs font-bold px-3 py-0.5 rounded-full mb-1">
+                ✨ หน้าเฉลยและตรวจคำตอบ
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-bold text-cocoa">
+                จำได้ <span id="scoreCountText" class="text-emerald-600">0</span> / <span id="scoreTotalText">20</span> ภาพ
+                <span id="scorePercentText" class="text-base sm:text-lg text-rose-400 font-semibold">(0%)</span>
+              </h2>
+              <p id="scoreEncouragement" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                แตะที่การ์ดภาพด้านล่างเพื่อติ๊กถูก ✅ ภาพที่คุณจดถูกได้เลย!
+              </p>
+            </div>
+          </div>
+
+          <!-- ปุ่มจัดการผลลัพธ์และเริ่มรอบใหม่ -->
+          <div class="flex items-center gap-2 flex-wrap justify-center">
+            <button id="copyShareBtn" type="button"
+              class="btn-kawaii px-3.5 py-2.5 rounded-2xl bg-emerald-100 text-emerald-700 font-bold text-xs sm:text-sm">
+              📋 คัดลอกผลคะแนน
+            </button>
+            <button id="downloadCardBtn" type="button"
+              class="btn-kawaii px-3.5 py-2.5 rounded-2xl bg-amber-100 text-amber-800 font-bold text-xs sm:text-sm">
+              🖼️ บันทึกการ์ดผลลัพธ์
+            </button>
+            <button id="resetCheckmarksBtn" type="button"
+              class="btn-kawaii px-3.5 py-2.5 rounded-2xl bg-slate-100 text-slate-600 font-bold text-xs sm:text-sm">
+              🔄 ล้างติ๊กถูก
+            </button>
+            <button id="goHomeDirectBtn" type="button"
+              class="btn-kawaii px-3.5 py-2.5 rounded-2xl bg-sky-100 text-sky-700 font-bold text-xs sm:text-sm">
+              ⚙️ ตั้งค่าใหม่
+            </button>
+            <button id="playAgainBtn" type="button"
+              class="btn-kawaii px-5 py-2.5 rounded-2xl bg-gradient-to-r from-rose-400 to-pink-400 text-white font-bold text-sm sm:text-base">
+              🎲 เล่นรอบใหม่
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layout แบ่ง 2 ฝั่ง -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- ฝั่งซ้าย: เฉลยภาพทั้งหมด -->
+        <div class="lg:col-span-7 card-cute rounded-3xl p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-cocoa">🖼️ เฉลยภาพทั้งหมดพร้อมคำตอบ</h3>
+              <p class="text-xs text-slate-400">คลิกที่ภาพเพื่อติ๊กถูก ✅ / ยกเลิก ได้ตามใจชอบ (คำที่พิมพ์ตรงระบบช่วยติ๊กให้อัตโนมัติ)</p>
+            </div>
+            <span class="text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 px-3 py-1 rounded-full">
+              คลิกที่การ์ดเพื่อเช็กถูก
+            </span>
+          </div>
+
+          <div id="revealGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3">
+            <!-- สร้างด้วย JS -->
+          </div>
+        </div>
+
+        <!-- ฝั่งขวา: สิ่งที่เราจดไว้ -->
+        <div class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+
+          <!-- สิ่งที่พิมพ์จด -->
+          <div class="card-cute rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-base font-bold text-cocoa flex items-center gap-2">
+                <span>⌨️</span> สิ่งที่คุณพิมพ์จดไว้
+              </h3>
+              <span id="revealTypedCount" class="text-xs font-bold bg-sky-100 text-sky-700 px-2.5 py-0.5 rounded-full">0 คำ</span>
+            </div>
+
+            <div id="revealTypedList" class="flex flex-wrap gap-2 min-h-[52px] bg-sky-50/40 border border-sky-100 rounded-2xl p-3">
+              <!-- แสดงคำที่พิมพ์ -->
+            </div>
+
+            <div id="revealFreeNotesBox" class="hidden mt-3">
+              <p class="text-xs font-bold text-slate-400 mb-1">ข้อความในช่องโน้ตอิสระ:</p>
+              <div id="revealFreeNotesText" class="text-sm bg-amber-50/60 border border-amber-100 rounded-2xl p-3 whitespace-pre-wrap text-cocoa"></div>
+            </div>
+          </div>
+
+          <!-- สิ่งที่วาด/เขียนจด -->
+          <div class="card-cute rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-2.5 gap-2">
+              <h3 class="text-base font-bold text-cocoa flex items-center gap-2">
+                <span>🎨</span> สิ่งที่คุณวาด / เขียนจดไว้
+              </h3>
+              <div class="flex items-center gap-2">
+                <span id="revealDrawStatus" class="text-xs font-semibold text-slate-400"></span>
+                <button id="downloadDrawingBtn" type="button"
+                  class="hidden px-2.5 py-1 rounded-xl bg-pink-50 hover:bg-pink-100 text-rose-500 text-xs font-bold transition">
+                  ⬇️ บันทึกภาพ
+                </button>
+              </div>
+            </div>
+
+            <div id="revealCanvasWrapper" class="rounded-2xl border-2 border-pink-100 bg-white overflow-hidden">
+              <img id="revealDrawingImg" alt="ภาพที่คุณวาดจดไว้" class="w-full h-auto block" />
+              <div id="revealNoDrawing" class="hidden py-10 text-center text-slate-400 text-sm">
+                ไม่ได้วาดหรือเขียนลงบนกระดานในรอบนี้ 🖍️
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ฟุตเตอร์น่ารัก -->
+  <footer class="text-center py-4 text-xs text-slate-400">
+    ทำด้วยใจเพื่อการฝึกซ้อมแข่งความจำ 💖 สู้ๆ นะแชมป์บริษัทคนต่อไป!
+  </footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

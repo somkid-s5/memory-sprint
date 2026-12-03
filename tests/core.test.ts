@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import { ITEM_POOL } from '../src/data/items';
+import { pickRoundItems } from '../src/core/shuffle';
+import { matchTypedWords, parseInputWords } from '../src/core/matching';
+import {
+  clearHistory,
+  DEFAULT_SETTINGS,
+  getStatsSummary,
+  loadHistory,
+  loadSettings,
+  recordRound,
+  saveSettings,
+  updateRoundScore,
+  type StorageLike,
+} from '../src/core/storage';
+
+function createMockStorage(): StorageLike {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, value);
+    },
+    removeItem: (key) => {
+      map.delete(key);
+    },
+  };
+}
+
+describe('ITEM_POOL integrity', () => {
+  it('contains at least 100 items with unique IDs and unique emojis', () => {
+    expect(ITEM_POOL.length).toBeGreaterThanOrEqual(100);
+
+    const ids = new Set(ITEM_POOL.map((item) => item.id));
+    const emojis = new Set(ITEM_POOL.map((item) => item.emoji));
+
+    expect(ids.size).toBe(ITEM_POOL.length);
+    expect(emojis.size).toBe(ITEM_POOL.length);
+
+    for (const item of ITEM_POOL) {
+      expect(item.name.trim().length).toBeGreaterThan(0);
+      expect(item.aliases.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('pickRoundItems', () => {
+  it('picks the exact requested count and avoids previous round items when possible', () => {
+    const firstRound = pickRoundItems(ITEM_POOL, 20, 'all', []);
+    expect(firstRound).toHaveLength(20);
+
+    const firstIds = firstRound.map((i) => i.id);
+    const secondRound = pickRoundItems(ITEM_POOL, 20, 'all', firstIds);
+    expect(secondRound).toHaveLength(20);
+
+    const overlap = secondRound.filter((item) => firstIds.includes(item.id));
+    expect(overlap).toHaveLength(0);
+  });
+
+  it('filters by category when sufficient items exist', () => {
+    const foodItems = pickRoundItems(ITEM_POOL, 12, 'food', []);
+    expect(foodItems).toHaveLength(12);
+    expect(foodItems.every((i) => i.category === 'food')).toBe(true);
+  });
+});
+
+describe('matching typed answers', () => {
+  const sampleItems = ITEM_POOL.filter((i) => [1, 15, 37, 42, 43, 59].includes(i.id));
+  // 1: แอปเปิ้ล, 15: แมว, 37: รถยนต์, 42: รถไฟ, 43: โทรศัพท์มือถือ, 59: ลูกฟุตบอล
+
+  it('parses Thai and English separated words cleanly', () => {
+    expect(parseInputWords('แมว, กล้วย\napple   รถไฟ')).toEqual([
+      'แมว',
+      'กล้วย',
+      'apple',
+      'รถไฟ',
+    ]);
+  });
+
+  it('matches exact aliases without falsely checking multiple items for short generic words', () => {
+    const res = matchTypedWords(sampleItems, ['รถ', 'apple', 'แมว']);
+    expect(res.matchedItemIds.has(37)).toBe(true); // รถ -> รถยนต์ (exact alias)
+    expect(res.matchedItemIds.has(42)).toBe(false); // รถไฟ must NOT be matched by "รถ"
+    expect(res.matchedItemIds.has(1)).toBe(true); // apple -> แอปเปิ้ล
+    expect(res.matchedItemIds.has(15)).toBe(true); // แมว -> แมว
+  });
+
+  it('matches safe fuzzy substrings of length >= 3 once per word', () => {
+    const res = matchTypedWords(sampleItems, ['สมาร์ทโฟน', 'ฟุตบอล']);
+    expect(res.matchedItemIds.has(43)).toBe(true);
+    expect(res.matchedItemIds.has(59)).toBe(true);
+  });
+});
+
+describe('storage settings & history', () => {
+  it('saves and loads settings safely', () => {
+    const storage = createMockStorage();
+    expect(loadSettings(storage)).toEqual(DEFAULT_SETTINGS);
+
+    saveSettings(
+      {
+        ...DEFAULT_SETTINGS,
+        itemCount: 16,
+        memorizeSeconds: 30,
+        category: 'animals',
+        soundEnabled: false,
+      },
+      storage
+    );
+
+    const loaded = loadSettings(storage);
+    expect(loaded.itemCount).toBe(16);
+    expect(loaded.memorizeSeconds).toBe(30);
+    expect(loaded.category).toBe('animals');
+    expect(loaded.soundEnabled).toBe(false);
+  });
+
+  it('records history, caps at 30 entries, updates scores, and computes stats', () => {
+    const storage = createMockStorage();
+
+    for (let i = 1; i <= 35; i++) {
+      recordRound(
+        {
+          id: `r-${i}`,
+          playedAt: '2026-12-03T12:00:00.000Z',
+          score: i % 20,
+          total: 20,
+          percent: Math.round(((i % 20) / 20) * 100),
+          memorizeSeconds: 20,
+          recallSeconds: 20,
+          category: 'all',
+          typedCount: 10,
+          strokeCount: 0,
+        },
+        storage
+      );
+    }
+
+    const history = loadHistory(storage);
+    expect(history).toHaveLength(30);
+    expect(history[0].id).toBe('r-35');
+
+    updateRoundScore('r-35', 20, 20, storage);
+    const updated = loadHistory(storage);
+    expect(updated[0].score).toBe(20);
+    expect(updated[0].percent).toBe(100);
+
+    const stats = getStatsSummary(updated);
+    expect(stats.gamesPlayed).toBe(30);
+    expect(stats.bestScore).toBe(20);
+    expect(stats.bestPercent).toBe(100);
+
+    clearHistory(storage);
+    expect(loadHistory(storage)).toHaveLength(0);
+  });
+});
