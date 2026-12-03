@@ -33,14 +33,19 @@ function createMockStorage(): StorageLike {
 }
 
 describe('ITEM_POOL integrity', () => {
-  it('contains at least 100 items with unique IDs and unique emojis', () => {
-    expect(ITEM_POOL.length).toBeGreaterThanOrEqual(100);
+  it('contains at least 180 items with unique IDs, unique emojis, and expanded equipment/clothing', () => {
+    expect(ITEM_POOL.length).toBeGreaterThanOrEqual(180);
 
     const ids = new Set(ITEM_POOL.map((item) => item.id));
     const emojis = new Set(ITEM_POOL.map((item) => item.emoji));
 
     expect(ids.size).toBe(ITEM_POOL.length);
     expect(emojis.size).toBe(ITEM_POOL.length);
+
+    const objectItems = ITEM_POOL.filter((item) => item.category === 'objects');
+    const clothingItems = ITEM_POOL.filter((item) => item.category === 'clothing');
+    expect(objectItems.length).toBeGreaterThanOrEqual(60);
+    expect(clothingItems.length).toBeGreaterThanOrEqual(20);
 
     for (const item of ITEM_POOL) {
       expect(item.name.trim().length).toBeGreaterThan(0);
@@ -62,10 +67,14 @@ describe('pickRoundItems', () => {
     expect(overlap).toHaveLength(0);
   });
 
-  it('filters by category when sufficient items exist', () => {
+  it('filters by category when sufficient items exist including clothing', () => {
     const foodItems = pickRoundItems(ITEM_POOL, 12, 'food', []);
     expect(foodItems).toHaveLength(12);
     expect(foodItems.every((i) => i.category === 'food')).toBe(true);
+
+    const clothingItems = pickRoundItems(ITEM_POOL, 20, 'clothing', []);
+    expect(clothingItems).toHaveLength(20);
+    expect(clothingItems.every((i) => i.category === 'clothing')).toBe(true);
   });
 });
 
@@ -94,6 +103,27 @@ describe('matching typed answers', () => {
     const res = matchTypedWords(sampleItems, ['สมาร์ทโฟน', 'ฟุตบอล']);
     expect(res.matchedItemIds.has(43)).toBe(true);
     expect(res.matchedItemIds.has(59)).toBe(true);
+  });
+
+  it('matches expanded equipment and clothing items cleanly without cross-matching piano', () => {
+    const gearAndClothing = ITEM_POOL.filter((i) => [105, 110, 115, 125, 126, 161, 177, 180].includes(i.id));
+    const res = matchTypedWords(gearAndClothing, [
+      'คีย์บอร์ด',
+      'เม้าส์',
+      'ไขควง',
+      'ไฟฉาย',
+      'เสื้อยืด',
+      'รองเท้าแตะ',
+      'กระเป๋าตังค์',
+    ]);
+    expect(res.matchedItemIds.has(105)).toBe(false); // เปียโน must NOT match คีย์บอร์ด
+    expect(res.matchedItemIds.has(125)).toBe(true); // คีย์บอร์ด
+    expect(res.matchedItemIds.has(126)).toBe(true); // เม้าส์
+    expect(res.matchedItemIds.has(110)).toBe(true); // ไขควง
+    expect(res.matchedItemIds.has(115)).toBe(true); // ไฟฉาย
+    expect(res.matchedItemIds.has(161)).toBe(true); // เสื้อยืด
+    expect(res.matchedItemIds.has(177)).toBe(true); // รองเท้าแตะ
+    expect(res.matchedItemIds.has(180)).toBe(true); // กระเป๋าตังค์
   });
 });
 

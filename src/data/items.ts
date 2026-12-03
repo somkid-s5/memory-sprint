@@ -5,6 +5,7 @@ export type ItemCategory =
   | 'nature'
   | 'vehicles'
   | 'objects'
+  | 'clothing'
   | 'activities';
 
 export interface MemoryItem {
@@ -17,12 +18,13 @@ export interface MemoryItem {
 }
 
 export const CATEGORY_META: Record<ItemCategory, { label: string; emoji: string }> = {
-  all: { label: 'ทุกหมวดหมู่ (รวม 108 ภาพ)', emoji: '🌈' },
+  all: { label: 'ทุกหมวดหมู่ (รวม 180 ภาพ)', emoji: '🌈' },
   food: { label: 'อาหารและผลไม้', emoji: '🍓' },
   animals: { label: 'สัตว์น่ารัก', emoji: '🐰' },
   nature: { label: 'ธรรมชาติและท้องฟ้า', emoji: '🌻' },
   vehicles: { label: 'ยานพาหนะ', emoji: '🚗' },
-  objects: { label: 'ของใช้และออฟฟิศ', emoji: '🎒' },
+  objects: { label: 'อุปกรณ์ เครื่องมือ และของใช้', emoji: '🧰' },
+  clothing: { label: 'เสื้อผ้าและเครื่องแต่งกาย', emoji: '👕' },
   activities: { label: 'ดนตรีและกีฬา', emoji: '🎸' },
 };
 
@@ -135,15 +137,96 @@ export const ITEM_POOL: readonly MemoryItem[] = [
   { id: 100, emoji: '✉️', name: 'ซองจดหมาย', aliases: ['จดหมาย', 'ซองจดหมาย', 'envelope', 'mail'], category: 'objects', bg: 'bg-indigo-50' },
   { id: 101, emoji: '🪥', name: 'แปรงสีฟัน', aliases: ['แปรงสีฟัน', 'แปรง', 'toothbrush'], category: 'objects', bg: 'bg-sky-50' },
   { id: 102, emoji: '🔨', name: 'ค้อน', aliases: ['ค้อน', 'hammer'], category: 'objects', bg: 'bg-stone-100' },
+  // อุปกรณ์ช่างและเครื่องมือ (109-123)
+  { id: 109, emoji: '🔧', name: 'ประแจ', aliases: ['ประแจ', 'wrench', 'spanner'], category: 'objects', bg: 'bg-slate-100' },
+  { id: 110, emoji: '🪛', name: 'ไขควง', aliases: ['ไขควง', 'screwdriver'], category: 'objects', bg: 'bg-sky-50' },
+  { id: 111, emoji: '🪚', name: 'เลื่อย', aliases: ['เลื่อย', 'saw'], category: 'objects', bg: 'bg-amber-50' },
+  { id: 112, emoji: '🪓', name: 'ขวาน', aliases: ['ขวาน', 'axe'], category: 'objects', bg: 'bg-rose-50' },
+  { id: 113, emoji: '🪜', name: 'บันได', aliases: ['บันได', 'ladder'], category: 'objects', bg: 'bg-orange-50' },
+  { id: 114, emoji: '🧲', name: 'แม่เหล็ก', aliases: ['แม่เหล็ก', 'magnet'], category: 'objects', bg: 'bg-rose-50' },
+  { id: 115, emoji: '🔦', name: 'ไฟฉาย', aliases: ['ไฟฉาย', 'flashlight', 'torch'], category: 'objects', bg: 'bg-yellow-50' },
+  { id: 116, emoji: '🔋', name: 'แบตเตอรี่', aliases: ['แบตเตอรี่', 'แบต', 'ถ่าน', 'ถ่านไฟฉาย', 'battery'], category: 'objects', bg: 'bg-emerald-50' },
+  { id: 117, emoji: '🔌', name: 'ปลั๊กไฟ', aliases: ['ปลั๊ก', 'ปลั๊กไฟ', 'plug'], category: 'objects', bg: 'bg-slate-100' },
+  { id: 118, emoji: '⚙️', name: 'เฟือง', aliases: ['เฟือง', 'ฟันเฟือง', 'gear'], category: 'objects', bg: 'bg-stone-100' },
+  { id: 119, emoji: '🔩', name: 'น็อต', aliases: ['น็อต', 'นอต', 'สกรู', 'nut', 'bolt', 'screw'], category: 'objects', bg: 'bg-slate-100' },
+  { id: 120, emoji: '⛓️', name: 'โซ่', aliases: ['โซ่', 'chain'], category: 'objects', bg: 'bg-stone-100' },
+  { id: 121, emoji: '🧰', name: 'กล่องเครื่องมือ', aliases: ['กล่องเครื่องมือ', 'เครื่องมือช่าง', 'toolbox'], category: 'objects', bg: 'bg-rose-50' },
+  { id: 122, emoji: '🔒', name: 'แม่กุญแจ', aliases: ['แม่กุญแจ', 'ล็อก', 'lock', 'padlock'], category: 'objects', bg: 'bg-amber-50' },
+  { id: 123, emoji: '🧯', name: 'ถังดับเพลิง', aliases: ['ถังดับเพลิง', 'extinguisher'], category: 'objects', bg: 'bg-rose-50' },
+  // อุปกรณ์ไอที ออฟฟิศ และเครื่องเขียน (124-140)
+  { id: 124, emoji: '🖥️', name: 'จอคอม', aliases: ['จอคอม', 'จอ', 'มอนิเตอร์', 'ตั้งโต๊ะ', 'desktop', 'monitor'], category: 'objects', bg: 'bg-sky-50' },
+  { id: 125, emoji: '⌨️', name: 'คีย์บอร์ด', aliases: ['คีย์บอร์ด', 'แป้นพิมพ์', 'keyboard'], category: 'objects', bg: 'bg-slate-100' },
+  { id: 126, emoji: '🖱️', name: 'เมาส์', aliases: ['เมาส์', 'เม้าส์', 'mouse'], category: 'objects', bg: 'bg-slate-100' },
+  { id: 127, emoji: '🖨️', name: 'เครื่องพิมพ์', aliases: ['เครื่องพิมพ์', 'ปริ้นเตอร์', 'พริ้นเตอร์', 'printer'], category: 'objects', bg: 'bg-indigo-50' },
+  { id: 128, emoji: '📺', name: 'ทีวี', aliases: ['ทีวี', 'โทรทัศน์', 'tv', 'television'], category: 'objects', bg: 'bg-sky-50' },
+  { id: 129, emoji: '📻', name: 'วิทยุ', aliases: ['วิทยุ', 'radio'], category: 'objects', bg: 'bg-amber-50' },
+  { id: 130, emoji: '🔭', name: 'กล้องโทรทรรศน์', aliases: ['กล้องโทรทรรศน์', 'กล้องส่องดาว', 'กล้องดูดาว', 'telescope'], category: 'objects', bg: 'bg-indigo-50' },
+  { id: 131, emoji: '🔬', name: 'กล้องจุลทรรศน์', aliases: ['กล้องจุลทรรศน์', 'กล้องส่องเชื้อ', 'microscope'], category: 'objects', bg: 'bg-cyan-50' },
+  { id: 132, emoji: '📏', name: 'ไม้บรรทัด', aliases: ['ไม้บรรทัด', 'ruler'], category: 'objects', bg: 'bg-yellow-50' },
+  { id: 133, emoji: '📎', name: 'คลิปหนีบกระดาษ', aliases: ['คลิป', 'คลิปหนีบกระดาษ', 'ลวดเสียบ', 'paperclip'], category: 'objects', bg: 'bg-slate-100' },
+  { id: 134, emoji: '📌', name: 'หมุด', aliases: ['หมุด', 'หมุดปัก', 'pin', 'pushpin'], category: 'objects', bg: 'bg-rose-50' },
+  { id: 135, emoji: '🖊️', name: 'ปากกา', aliases: ['ปากกา', 'pen'], category: 'objects', bg: 'bg-sky-50' },
+  { id: 136, emoji: '🖌️', name: 'พู่กัน', aliases: ['พู่กัน', 'แปรงทาสี', 'brush', 'paintbrush'], category: 'objects', bg: 'bg-purple-50' },
+  { id: 137, emoji: '🖍️', name: 'สีเทียน', aliases: ['สีเทียน', 'ดินสอสี', 'crayon'], category: 'objects', bg: 'bg-orange-50' },
+  { id: 138, emoji: '📁', name: 'แฟ้ม', aliases: ['แฟ้ม', 'แฟ้มเอกสาร', 'โฟลเดอร์', 'folder'], category: 'objects', bg: 'bg-amber-50' },
+  { id: 139, emoji: '🗑️', name: 'ถังขยะ', aliases: ['ถังขยะ', 'ขยะ', 'trash', 'bin'], category: 'objects', bg: 'bg-slate-100' },
+  { id: 140, emoji: '🧮', name: 'ลูกคิด', aliases: ['ลูกคิด', 'abacus'], category: 'objects', bg: 'bg-orange-50' },
+  // ของใช้ในบ้านและอุปกรณ์ทั่วไป (141-148)
+  { id: 141, emoji: '🪑', name: 'เก้าอี้', aliases: ['เก้าอี้', 'chair'], category: 'objects', bg: 'bg-amber-50' },
+  { id: 142, emoji: '🛋️', name: 'โซฟา', aliases: ['โซฟา', 'sofa', 'couch'], category: 'objects', bg: 'bg-rose-50' },
+  { id: 143, emoji: '🛏️', name: 'เตียง', aliases: ['เตียง', 'เตียงนอน', 'ที่นอน', 'bed'], category: 'objects', bg: 'bg-sky-50' },
+  { id: 144, emoji: '🪞', name: 'กระจก', aliases: ['กระจก', 'กระจกส่อง', 'mirror'], category: 'objects', bg: 'bg-cyan-50' },
+  { id: 145, emoji: '🧹', name: 'ไม้กวาด', aliases: ['ไม้กวาด', 'broom'], category: 'objects', bg: 'bg-amber-50' },
+  { id: 146, emoji: '🪣', name: 'ถังน้ำ', aliases: ['ถังน้ำ', 'ถัง', 'bucket'], category: 'objects', bg: 'bg-sky-50' },
+  { id: 147, emoji: '🧴', name: 'ขวดโลชั่น', aliases: ['ขวดโลชั่น', 'โลชั่น', 'ครีม', 'ขวดแชมพู', 'lotion'], category: 'objects', bg: 'bg-pink-50' },
+  { id: 148, emoji: '🩺', name: 'หูฟังหมอ', aliases: ['หูฟังหมอ', 'หูฟังแพทย์', 'เครื่องฟังตรวจ', 'stethoscope'], category: 'objects', bg: 'bg-emerald-50' },
 
-  // ================= ดนตรีและกีฬา (58-60 เดิม + 103-108 ใหม่) =================
+  // ================= เสื้อผ้าและเครื่องแต่งกาย (161-180) =================
+  { id: 161, emoji: '👕', name: 'เสื้อยืด', aliases: ['เสื้อ', 'เสื้อยืด', 'tshirt', 'shirt'], category: 'clothing', bg: 'bg-sky-50' },
+  { id: 162, emoji: '👖', name: 'กางเกงยีนส์', aliases: ['กางเกง', 'กางเกงยีนส์', 'ยีนส์', 'jeans', 'pants'], category: 'clothing', bg: 'bg-indigo-50' },
+  { id: 163, emoji: '👗', name: 'ชุดเดรส', aliases: ['เดรส', 'ชุดเดรส', 'กระโปรง', 'dress'], category: 'clothing', bg: 'bg-pink-50' },
+  { id: 164, emoji: '🧥', name: 'เสื้อโค้ท', aliases: ['เสื้อโค้ท', 'โค้ท', 'เสื้อกันหนาว', 'แจ็คเก็ต', 'coat', 'jacket'], category: 'clothing', bg: 'bg-stone-100' },
+  { id: 165, emoji: '👔', name: 'เนคไท', aliases: ['เนคไท', 'เน็กไท', 'ไท', 'tie', 'necktie'], category: 'clothing', bg: 'bg-rose-50' },
+  { id: 166, emoji: '🧦', name: 'ถุงเท้า', aliases: ['ถุงเท้า', 'socks', 'sock'], category: 'clothing', bg: 'bg-amber-50' },
+  { id: 167, emoji: '👟', name: 'รองเท้าผ้าใบ', aliases: ['รองเท้า', 'รองเท้าผ้าใบ', 'ผ้าใบ', 'sneaker', 'shoe'], category: 'clothing', bg: 'bg-sky-50' },
+  { id: 168, emoji: '👠', name: 'รองเท้าส้นสูง', aliases: ['ส้นสูง', 'รองเท้าส้นสูง', 'heels'], category: 'clothing', bg: 'bg-rose-50' },
+  { id: 169, emoji: '🥾', name: 'รองเท้าบูท', aliases: ['บูท', 'รองเท้าบูท', 'boots'], category: 'clothing', bg: 'bg-amber-50' },
+  { id: 170, emoji: '🧢', name: 'หมวกแก๊ป', aliases: ['หมวก', 'หมวกแก๊ป', 'cap', 'hat'], category: 'clothing', bg: 'bg-cyan-50' },
+  { id: 171, emoji: '🎩', name: 'หมวกทรงสูง', aliases: ['หมวกทรงสูง', 'หมวกมายากล', 'tophat'], category: 'clothing', bg: 'bg-slate-100' },
+  { id: 172, emoji: '🧤', name: 'ถุงมือ', aliases: ['ถุงมือ', 'gloves'], category: 'clothing', bg: 'bg-emerald-50' },
+  { id: 173, emoji: '🧣', name: 'ผ้าพันคอ', aliases: ['ผ้าพันคอ', 'scarf'], category: 'clothing', bg: 'bg-rose-50' },
+  { id: 174, emoji: '💍', name: 'แหวน', aliases: ['แหวน', 'ring'], category: 'clothing', bg: 'bg-cyan-50' },
+  { id: 175, emoji: '⌚', name: 'นาฬิกาข้อมือ', aliases: ['นาฬิกาข้อมือ', 'ข้อมือ', 'watch'], category: 'clothing', bg: 'bg-slate-100' },
+  { id: 176, emoji: '👜', name: 'กระเป๋าถือ', aliases: ['กระเป๋าถือ', 'กระเป๋าสะพาย', 'handbag'], category: 'clothing', bg: 'bg-orange-50' },
+  { id: 177, emoji: '🩴', name: 'รองเท้าแตะ', aliases: ['รองเท้าแตะ', 'แตะ', 'flipflop', 'sandal'], category: 'clothing', bg: 'bg-lime-50' },
+  { id: 178, emoji: '🩳', name: 'กางเกงขาสั้น', aliases: ['ขาสั้น', 'กางเกงขาสั้น', 'shorts'], category: 'clothing', bg: 'bg-yellow-50' },
+  { id: 179, emoji: '👓', name: 'แว่นสายตา', aliases: ['แว่นสายตา', 'glasses'], category: 'clothing', bg: 'bg-purple-50' },
+  { id: 180, emoji: '👛', name: 'กระเป๋าสตางค์', aliases: ['กระเป๋าสตางค์', 'กระเป๋าตังค์', 'กระเป๋าเงิน', 'wallet', 'purse'], category: 'clothing', bg: 'bg-pink-50' },
+
+  // ================= ดนตรีและกีฬา (58-60 เดิม + 103-108 + 149-154 ใหม่) =================
   { id: 58, emoji: '🎸', name: 'กีตาร์', aliases: ['กีตาร์', 'กีต้าร์', 'กีต้า', 'guitar'], category: 'activities', bg: 'bg-orange-50' },
   { id: 59, emoji: '⚽', name: 'ลูกฟุตบอล', aliases: ['ฟุตบอล', 'ลูกบอล', 'บอล', 'ลูกฟุตบอล', 'football', 'soccer'], category: 'activities', bg: 'bg-emerald-50' },
   { id: 60, emoji: '🏆', name: 'ถ้วยรางวัล', aliases: ['ถ้วยรางวัล', 'ถ้วย', 'รางวัล', 'trophy'], category: 'activities', bg: 'bg-amber-50' },
   { id: 103, emoji: '🎤', name: 'ไมโครโฟน', aliases: ['ไมค์', 'ไมโครโฟน', 'mic', 'microphone'], category: 'activities', bg: 'bg-purple-50' },
   { id: 104, emoji: '🥁', name: 'กลอง', aliases: ['กลอง', 'drum'], category: 'activities', bg: 'bg-rose-50' },
-  { id: 105, emoji: '🎹', name: 'เปียโน', aliases: ['เปียโน', 'คีย์บอร์ด', 'piano'], category: 'activities', bg: 'bg-slate-100' },
+  { id: 105, emoji: '🎹', name: 'เปียโน', aliases: ['เปียโน', 'อิเล็กโทน', 'piano'], category: 'activities', bg: 'bg-slate-100' },
   { id: 106, emoji: '🏀', name: 'บาสเกตบอล', aliases: ['บาส', 'บาสเกตบอล', 'ลูกบาส', 'basketball'], category: 'activities', bg: 'bg-orange-50' },
   { id: 107, emoji: '🏸', name: 'แบดมินตัน', aliases: ['แบดมินตัน', 'แบด', 'ไม้แบด', 'badminton'], category: 'activities', bg: 'bg-lime-50' },
   { id: 108, emoji: '🎮', name: 'จอยเกม', aliases: ['จอย', 'จอยเกม', 'เกม', 'คอนโทรลเลอร์', 'gamepad'], category: 'activities', bg: 'bg-indigo-50' },
+  { id: 149, emoji: '🎾', name: 'ลูกเทนนิส', aliases: ['เทนนิส', 'ลูกเทนนิส', 'tennis'], category: 'activities', bg: 'bg-lime-50' },
+  { id: 150, emoji: '🎳', name: 'โบว์ลิ่ง', aliases: ['โบว์ลิ่ง', 'bowling'], category: 'activities', bg: 'bg-rose-50' },
+  { id: 151, emoji: '🎯', name: 'เป้าปาเป้า', aliases: ['ปาเป้า', 'เป้า', 'เป้าปาเป้า', 'dart', 'target'], category: 'activities', bg: 'bg-rose-50' },
+  { id: 152, emoji: '🎲', name: 'ลูกเต๋า', aliases: ['ลูกเต๋า', 'เต๋า', 'dice'], category: 'activities', bg: 'bg-slate-100' },
+  { id: 153, emoji: '🎺', name: 'ทรัมเป็ต', aliases: ['ทรัมเป็ต', 'แตร', 'trumpet'], category: 'activities', bg: 'bg-yellow-50' },
+  { id: 154, emoji: '🎻', name: 'ไวโอลิน', aliases: ['ไวโอลิน', 'ซอ', 'violin'], category: 'activities', bg: 'bg-amber-50' },
+
+  // ================= อาหารเพิ่มเติม (155-157) =================
+  { id: 155, emoji: '🍳', name: 'ไข่ดาว', aliases: ['ไข่ดาว', 'ไข่', 'friedegg', 'egg'], category: 'food', bg: 'bg-yellow-50' },
+  { id: 156, emoji: '🥨', name: 'เพรทเซล', aliases: ['เพรทเซล', 'เพรทเซิล', 'pretzel'], category: 'food', bg: 'bg-amber-50' },
+  { id: 157, emoji: '🧁', name: 'คัพเค้ก', aliases: ['คัพเค้ก', 'cupcake'], category: 'food', bg: 'bg-pink-50' },
+
+  // ================= ยานพาหนะเพิ่มเติม (158-160) =================
+  { id: 158, emoji: '🚚', name: 'รถบรรทุก', aliases: ['รถบรรทุก', 'สิบล้อ', 'truck'], category: 'vehicles', bg: 'bg-sky-50' },
+  { id: 159, emoji: '🚜', name: 'รถแทรกเตอร์', aliases: ['รถแทรกเตอร์', 'รถไถ', 'แทรกเตอร์', 'tractor'], category: 'vehicles', bg: 'bg-emerald-50' },
+  { id: 160, emoji: '🚢', name: 'เรือสำราญ', aliases: ['เรือสำราญ', 'เรือใหญ่', 'ship', 'cruise'], category: 'vehicles', bg: 'bg-cyan-50' },
 ];
