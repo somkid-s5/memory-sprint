@@ -120,11 +120,21 @@ body.viewport-locked-all {
 }
 
 @media (min-width: 1024px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body.viewport-locked-lg {
     height: 100dvh;
     max-height: 100dvh;
     overflow: hidden;
   }
+}
+
+/* Progress bar ใช้ GPU scaleX แทน width เพื่อลด Layout Reflow */
+.progress-fill {
+  transform-origin: left center;
+  will-change: transform;
 }
 
 /* การ์ดจำภาพใช้ Container Query ปรับขนาดอิโมจิตามขนาดการ์ดอัตโนมัติ */

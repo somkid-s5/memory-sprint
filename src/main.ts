@@ -124,7 +124,9 @@ function showScreen(name: ScreenName): void {
     ? 'flex-1 min-h-0 flex flex-col w-full max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5'
     : 'flex-1 min-h-0 flex flex-col w-full max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-4';
 
-  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  if (window.scrollY > 0) {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }
 }
 
 function openConfirmModal(title: string, desc: string, onOk: () => void, emoji = '🥺'): void {
@@ -289,14 +291,17 @@ function closeHistoryModal(): void {
 /* =====================================================================
    Phase 1: Memorize
 ===================================================================== */
-function updateMemorizeTimerUI(secondsLeft: number, remainingMs: number, totalMs: number): void {
+function updateMemorizeProgress(remainingMs: number, totalMs: number): void {
+  const bar = mustEl<HTMLElement>('memProgressBar');
+  const ratio = totalMs > 0 ? Math.max(0, Math.min(1, remainingMs / totalMs)) : 0;
+  bar.style.transform = `scaleX(${ratio})`;
+}
+
+function updateMemorizeSecondUI(secondsLeft: number): void {
   const timerText = mustEl<HTMLElement>('memTimerText');
   const timerBox = mustEl<HTMLElement>('memTimerBox');
-  const bar = mustEl<HTMLElement>('memProgressBar');
 
   timerText.textContent = String(secondsLeft);
-  const pct = totalMs > 0 ? Math.max(0, Math.min(100, (remainingMs / totalMs) * 100)) : 0;
-  bar.style.width = `${pct}%`;
 
   if (secondsLeft <= 5 && secondsLeft > 0) {
     timerBox.classList.add('timer-urgent', 'bg-rose-100', 'border-rose-400');
@@ -332,7 +337,6 @@ function startMemorizePhase(): void {
 
   mustEl<HTMLElement>('memTotalCount').textContent = String(appState.currentItems.length);
   const grid = mustEl<HTMLElement>('memorizeGrid');
-  grid.innerHTML = '';
 
   const count = appState.currentItems.length;
   const gridVariant =
@@ -345,9 +349,10 @@ function startMemorizePhase(): void {
           : 'mem-grid-24';
   grid.className = `flex-1 min-h-0 grid gap-2 sm:gap-3 ${gridVariant}`;
 
+  const frag = document.createDocumentFragment();
   appState.currentItems.forEach((item, index) => {
     const card = document.createElement('div');
-    card.className = `${item.bg} mem-card border-2 border-white rounded-2xl sm:rounded-3xl p-1.5 sm:p-2 flex items-center justify-center relative shadow-sm hover:scale-[1.03] transition animate-pop w-full h-full`;
+    card.className = `${item.bg} mem-card border-2 border-white rounded-2xl sm:rounded-3xl p-1.5 sm:p-2 flex items-center justify-center relative shadow-sm hover:scale-[1.03] transition-transform animate-pop w-full h-full`;
     card.style.animationDelay = `${index * 20}ms`;
 
     const num = document.createElement('span');
@@ -360,26 +365,26 @@ function startMemorizePhase(): void {
 
     card.appendChild(num);
     card.appendChild(emojiEl);
-    grid.appendChild(card);
+    frag.appendChild(card);
   });
+
+  grid.innerHTML = '';
+  grid.appendChild(frag);
 
   showScreen('memorize');
   sound.start();
   lastSecondTicked = -1;
 
   const totalSec = appState.settings.memorizeSeconds;
-  let latestRemaining = totalSec * 1000;
-  let latestTotal = totalSec * 1000;
+  updateMemorizeProgress(totalSec, totalSec);
+  updateMemorizeSecondUI(totalSec);
 
   timer.start(totalSec, {
     onFrame: (rem, tot) => {
-      latestRemaining = rem;
-      latestTotal = tot;
-      const sec = Math.ceil(rem / 1000);
-      updateMemorizeTimerUI(sec, rem, tot);
+      updateMemorizeProgress(rem, tot);
     },
     onSecond: (sec) => {
-      updateMemorizeTimerUI(sec, latestRemaining, latestTotal);
+      updateMemorizeSecondUI(sec);
       if (sec <= 5 && sec > 0 && sec !== lastSecondTicked) {
         lastSecondTicked = sec;
         sound.tick();
@@ -426,14 +431,17 @@ function goToReadyPhase(): void {
 /* =====================================================================
    Phase 3: Recall (Typing + Drawing)
 ===================================================================== */
-function updateRecallTimerUI(secondsLeft: number, remainingMs: number, totalMs: number): void {
+function updateRecallProgress(remainingMs: number, totalMs: number): void {
+  const bar = mustEl<HTMLElement>('recallProgressBar');
+  const ratio = totalMs > 0 ? Math.max(0, Math.min(1, remainingMs / totalMs)) : 0;
+  bar.style.transform = `scaleX(${ratio})`;
+}
+
+function updateRecallSecondUI(secondsLeft: number): void {
   const timerText = mustEl<HTMLElement>('recallTimerText');
   const timerBox = mustEl<HTMLElement>('recallTimerBox');
-  const bar = mustEl<HTMLElement>('recallProgressBar');
 
   timerText.textContent = String(secondsLeft);
-  const pct = totalMs > 0 ? Math.max(0, Math.min(100, (remainingMs / totalMs) * 100)) : 0;
-  bar.style.width = `${pct}%`;
 
   if (secondsLeft <= 5 && secondsLeft > 0) {
     timerBox.classList.add('timer-urgent', 'bg-rose-100', 'border-rose-400');
@@ -482,7 +490,7 @@ function setRecallView(mode: RecallMode): void {
   }
 
   if (mode !== 'type') {
-    requestAnimationFrame(() => drawBoard.resize());
+    drawBoard.resize();
   }
 }
 
@@ -544,29 +552,23 @@ function startRecallPhase(): void {
   showScreen('recall');
   setRecallView(appState.settings.preferredMode);
 
-  requestAnimationFrame(() => {
-    drawBoard.resize();
-    if (appState.settings.preferredMode !== 'draw') {
-      wordQuickInput.focus();
-    }
-  });
+  if (appState.settings.preferredMode !== 'draw') {
+    wordQuickInput.focus();
+  }
 
   sound.start();
   lastSecondTicked = -1;
 
   const totalSec = appState.settings.recallSeconds;
-  let latestRemaining = totalSec * 1000;
-  let latestTotal = totalSec * 1000;
+  updateRecallProgress(totalSec, totalSec);
+  updateRecallSecondUI(totalSec);
 
   timer.start(totalSec, {
     onFrame: (rem, tot) => {
-      latestRemaining = rem;
-      latestTotal = tot;
-      const sec = Math.ceil(rem / 1000);
-      updateRecallTimerUI(sec, rem, tot);
+      updateRecallProgress(rem, tot);
     },
     onSecond: (sec) => {
-      updateRecallTimerUI(sec, latestRemaining, latestTotal);
+      updateRecallSecondUI(sec);
       if (sec <= 5 && sec > 0 && sec !== lastSecondTicked) {
         lastSecondTicked = sec;
         sound.tick();
@@ -743,9 +745,20 @@ function renderRevealTypedSection(wordMatches: readonly WordMatchEntry[], freeTe
   }
 }
 
+function syncRevealCardUI(card: HTMLButtonElement, isChecked: boolean): void {
+  const bg = card.dataset.bg ?? 'bg-pink-50';
+  card.className = isChecked
+    ? 'relative rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-center text-center border-2 border-emerald-400 bg-emerald-50 shadow-sm transition-transform transition-colors hover:scale-[1.03]'
+    : `relative rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-center text-center border-2 border-pink-100 ${bg} opacity-90 hover:opacity-100 transition-transform transition-colors hover:scale-[1.03]`;
+
+  const checkEl = card.querySelector<HTMLElement>('[data-role="check"]');
+  if (checkEl) {
+    checkEl.textContent = isChecked ? '✅' : '⬜';
+  }
+}
+
 function renderRevealGrid(): void {
   const grid = mustEl<HTMLElement>('revealGrid');
-  grid.innerHTML = '';
 
   const count = appState.currentItems.length;
   grid.className =
@@ -757,21 +770,21 @@ function renderRevealGrid(): void {
           ? 'grid grid-cols-4 sm:grid-cols-5 gap-2 sm:gap-2.5'
           : 'grid grid-cols-4 sm:grid-cols-6 gap-2 sm:gap-2.5';
 
+  const frag = document.createDocumentFragment();
   appState.currentItems.forEach((item, idx) => {
     const isChecked = appState.checkedIds.has(item.id);
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = isChecked
-      ? 'relative rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-center text-center border-2 border-emerald-400 bg-emerald-50 shadow-sm transition transform hover:scale-[1.03]'
-      : `relative rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-center text-center border-2 border-pink-100 ${item.bg} opacity-90 hover:opacity-100 transition transform hover:scale-[1.03]`;
+    card.dataset.itemId = String(item.id);
+    card.dataset.bg = item.bg;
 
     const num = document.createElement('span');
     num.className = 'absolute top-1.5 left-2 text-[10px] font-bold text-cocoa/40';
     num.textContent = String(idx + 1);
 
     const check = document.createElement('span');
+    check.dataset.role = 'check';
     check.className = 'absolute top-1.5 right-1.5 text-sm';
-    check.textContent = isChecked ? '✅' : '⬜';
 
     const emoji = document.createElement('div');
     emoji.className = 'text-3xl sm:text-4xl mb-1 mt-1 select-none';
@@ -785,9 +798,13 @@ function renderRevealGrid(): void {
     card.appendChild(check);
     card.appendChild(emoji);
     card.appendChild(name);
+    syncRevealCardUI(card, isChecked);
     card.addEventListener('click', () => toggleCheckItem(item.id));
-    grid.appendChild(card);
+    frag.appendChild(card);
   });
+
+  grid.innerHTML = '';
+  grid.appendChild(frag);
 }
 
 function updateScoreSummary(): void {
@@ -827,20 +844,29 @@ function updateScoreSummary(): void {
 }
 
 function toggleCheckItem(id: number): void {
-  if (appState.checkedIds.has(id)) {
-    appState.checkedIds.delete(id);
-  } else {
+  const nextChecked = !appState.checkedIds.has(id);
+  if (nextChecked) {
     appState.checkedIds.add(id);
+  } else {
+    appState.checkedIds.delete(id);
   }
   sound.click();
-  renderRevealGrid();
+
+  const card = document.querySelector<HTMLButtonElement>(`#revealGrid button[data-item-id="${id}"]`);
+  if (card) {
+    syncRevealCardUI(card, nextChecked);
+  } else {
+    renderRevealGrid();
+  }
   updateScoreSummary();
 }
 
 function resetCheckmarks(): void {
   appState.checkedIds.clear();
   sound.click();
-  renderRevealGrid();
+  document
+    .querySelectorAll<HTMLButtonElement>('#revealGrid button[data-item-id]')
+    .forEach((card) => syncRevealCardUI(card, false));
   updateScoreSummary();
   showToast('ล้างติ๊กถูกทั้งหมดแล้ว');
 }

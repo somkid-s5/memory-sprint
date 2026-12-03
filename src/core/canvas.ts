@@ -45,6 +45,8 @@ export class DrawingBoard {
   private lastRectWidth = 1;
   private lastRectHeight = 1;
   private lastEventTimeMs = 0;
+  private resizeRafId: number | null = null;
+  private pendingResizeAfterStroke = false;
 
   constructor(canvas: HTMLCanvasElement, container: HTMLElement, hooks: DrawingBoardHooks = {}) {
     const context = canvas.getContext('2d');
@@ -67,7 +69,17 @@ export class DrawingBoard {
 
     this.bindEvents();
     this.resizeObserver = new ResizeObserver(() => {
-      this.resize();
+      if (this.isDrawing) {
+        this.pendingResizeAfterStroke = true;
+        return;
+      }
+      if (this.resizeRafId !== null) {
+        cancelAnimationFrame(this.resizeRafId);
+      }
+      this.resizeRafId = requestAnimationFrame(() => {
+        this.resizeRafId = null;
+        this.resize();
+      });
     });
     this.resizeObserver.observe(this.container);
   }
@@ -207,6 +219,11 @@ export class DrawingBoard {
     this.isDrawing = false;
     this.activePointerId = null;
     this.hooks.onDrawEnd?.();
+
+    if (this.pendingResizeAfterStroke) {
+      this.pendingResizeAfterStroke = false;
+      this.resize();
+    }
   }
 
   private bakeStrokeToCommitted(stroke: Stroke): void {
@@ -216,9 +233,8 @@ export class DrawingBoard {
   }
 
   private renderFrame(): void {
-    const rect = this.canvas.getBoundingClientRect();
-    const w = rect.width || this.lastRectWidth || 1;
-    const h = rect.height || this.lastRectHeight || 1;
+    const w = this.lastRectWidth || 1;
+    const h = this.lastRectHeight || 1;
 
     this.ctx.clearRect(0, 0, w, h);
 
@@ -465,12 +481,22 @@ export class DrawingBoard {
     const rect = this.container.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
 
+    const dpr = window.devicePixelRatio || 1;
+    const pixelW = Math.round(rect.width * dpr);
+    const pixelH = Math.round(rect.height * dpr);
+
+    // ป้องกันการเคลียร์ Canvas ทิ้งเมื่อขนาดจริงยังไม่เปลี่ยนแปลง
+    if (
+      pixelW === this.canvas.width &&
+      pixelH === this.canvas.height &&
+      Math.abs(rect.width - this.lastRectWidth) < 0.5 &&
+      Math.abs(rect.height - this.lastRectHeight) < 0.5
+    ) {
+      return;
+    }
+
     this.lastRectWidth = rect.width;
     this.lastRectHeight = rect.height;
-
-    const dpr = window.devicePixelRatio || 1;
-    const pixelW = Math.floor(rect.width * dpr);
-    const pixelH = Math.floor(rect.height * dpr);
 
     this.canvas.width = pixelW;
     this.canvas.height = pixelH;
@@ -484,9 +510,8 @@ export class DrawingBoard {
   }
 
   public redrawAll(): void {
-    const rect = this.canvas.getBoundingClientRect();
-    const w = rect.width || this.lastRectWidth || 1;
-    const h = rect.height || this.lastRectHeight || 1;
+    const w = this.lastRectWidth || 1;
+    const h = this.lastRectHeight || 1;
 
     this.committedCtx.clearRect(0, 0, w, h);
 
