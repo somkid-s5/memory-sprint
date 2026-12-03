@@ -112,6 +112,70 @@ a:focus-visible {
   background-size: 24px 24px;
 }
 
+/* ล็อกหน้าจอให้พอดี 100dvh ในช่วงจำภาพ (และช่วงจดคำตอบบนจอใหญ่) */
+body.viewport-locked-all {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+@media (min-width: 1024px) {
+  body.viewport-locked-lg {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+}
+
+/* การ์ดจำภาพใช้ Container Query ปรับขนาดอิโมจิตามขนาดการ์ดอัตโนมัติ */
+.mem-card {
+  container-type: size;
+  min-width: 0;
+  min-height: 0;
+}
+
+.mem-emoji {
+  font-size: clamp(1.75rem, 58cqmin, 4.5rem);
+  line-height: 1;
+}
+
+/* สัดส่วนแถว/คอลัมน์ตามจำนวนภาพ (แนวตั้งมือถือ -> แนวนอนจอใหญ่) */
+.mem-grid-12 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+.mem-grid-16 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+.mem-grid-20 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+}
+.mem-grid-24 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .mem-grid-12 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+  .mem-grid-16 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+  }
+  .mem-grid-20 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+  }
+  .mem-grid-24 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+  }
+}
+
 /* สโครลบาร์น่ารัก */
 ::-webkit-scrollbar {
   width: 8px;

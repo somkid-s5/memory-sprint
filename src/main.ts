@@ -107,7 +107,18 @@ function showScreen(name: ScreenName): void {
   });
   appState.screen = name;
   headerHomeBtn.classList.toggle('hidden', name === 'home');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const isGameGrid = name === 'memorize' || name === 'recall';
+  document.body.classList.toggle('viewport-locked-all', name === 'memorize');
+  document.body.classList.toggle('viewport-locked-lg', name === 'recall');
+  mustEl<HTMLElement>('appFooter').classList.toggle('hidden', isGameGrid);
+
+  const mainEl = mustEl<HTMLElement>('appMain');
+  mainEl.className = isGameGrid
+    ? 'flex-1 min-h-0 flex flex-col w-full max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5'
+    : 'flex-1 min-h-0 flex flex-col w-full max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-4';
+
+  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
 }
 
 function openConfirmModal(title: string, desc: string, onOk: () => void, emoji = '🥺'): void {
@@ -317,17 +328,28 @@ function startMemorizePhase(): void {
   const grid = mustEl<HTMLElement>('memorizeGrid');
   grid.innerHTML = '';
 
+  const count = appState.currentItems.length;
+  const gridVariant =
+    count <= 12
+      ? 'mem-grid-12'
+      : count <= 16
+        ? 'mem-grid-16'
+        : count <= 20
+          ? 'mem-grid-20'
+          : 'mem-grid-24';
+  grid.className = `flex-1 min-h-0 grid gap-2 sm:gap-3 ${gridVariant}`;
+
   appState.currentItems.forEach((item, index) => {
     const card = document.createElement('div');
-    card.className = `${item.bg} border-2 border-white rounded-3xl p-3 sm:p-4 flex flex-col items-center justify-center relative shadow-sm hover:scale-[1.03] transition animate-pop aspect-square`;
+    card.className = `${item.bg} mem-card border-2 border-white rounded-2xl sm:rounded-3xl p-1.5 sm:p-2 flex items-center justify-center relative shadow-sm hover:scale-[1.03] transition animate-pop w-full h-full`;
     card.style.animationDelay = `${index * 20}ms`;
 
     const num = document.createElement('span');
-    num.className = 'absolute top-2 left-2.5 text-[10px] sm:text-xs font-bold text-cocoa/40';
+    num.className = 'absolute top-1.5 left-2 text-[10px] sm:text-xs font-bold text-cocoa/40';
     num.textContent = String(index + 1);
 
     const emojiEl = document.createElement('div');
-    emojiEl.className = 'text-4xl sm:text-5xl md:text-6xl select-none drop-shadow-xs';
+    emojiEl.className = 'mem-emoji select-none drop-shadow-xs';
     emojiEl.textContent = item.emoji;
 
     card.appendChild(num);
@@ -422,34 +444,39 @@ function setRecallView(mode: RecallMode): void {
   const workspace = mustEl<HTMLElement>('recallWorkspace');
   const panelType = mustEl<HTMLElement>('panel-type');
   const panelDraw = mustEl<HTMLElement>('panel-draw');
+  const canvasContainer = mustEl<HTMLElement>('canvasContainer');
 
   (['both', 'type', 'draw'] as const).forEach((m) => {
     const tab = mustEl<HTMLButtonElement>(`tab-${m}`);
     if (m === mode) {
       tab.className =
-        'view-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-400 text-white shadow-xs transition';
+        'view-tab px-3 sm:px-4 py-1 rounded-xl text-xs sm:text-sm font-bold bg-rose-400 text-white shadow-xs transition';
     } else {
       tab.className =
-        'view-tab px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:bg-pink-50 transition';
+        'view-tab px-3 sm:px-4 py-1 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:bg-pink-50 transition';
     }
   });
 
   if (mode === 'both') {
-    workspace.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4';
+    workspace.className = 'grid grid-cols-1 lg:grid-cols-2 gap-3 lg:flex-1 lg:min-h-0';
     panelType.classList.remove('hidden');
     panelDraw.classList.remove('hidden');
+    canvasContainer.className =
+      'canvas-wrapper relative w-full h-[250px] sm:h-[290px] lg:h-auto lg:flex-1 min-h-[220px] rounded-2xl border-2 border-pink-200 overflow-hidden cursor-crosshair';
   } else if (mode === 'type') {
-    workspace.className = 'grid grid-cols-1 max-w-2xl mx-auto gap-4';
+    workspace.className = 'grid grid-cols-1 max-w-2xl mx-auto w-full gap-3 lg:flex-1 lg:min-h-0';
     panelType.classList.remove('hidden');
     panelDraw.classList.add('hidden');
   } else {
-    workspace.className = 'grid grid-cols-1 max-w-3xl mx-auto gap-4';
+    workspace.className = 'grid grid-cols-1 max-w-4xl mx-auto w-full gap-3 flex-1 min-h-0';
     panelType.classList.add('hidden');
     panelDraw.classList.remove('hidden');
+    canvasContainer.className =
+      'canvas-wrapper relative w-full h-[min(56dvh,420px)] lg:h-auto lg:flex-1 min-h-[240px] rounded-2xl border-2 border-pink-200 overflow-hidden cursor-crosshair';
   }
 
   if (mode !== 'type') {
-    window.setTimeout(() => drawBoard.resize(), 40);
+    requestAnimationFrame(() => drawBoard.resize());
   }
 }
 
@@ -506,12 +533,12 @@ function startRecallPhase(): void {
   showScreen('recall');
   setRecallView(appState.settings.preferredMode);
 
-  window.setTimeout(() => {
+  requestAnimationFrame(() => {
     drawBoard.resize();
     if (appState.settings.preferredMode !== 'draw') {
       wordQuickInput.focus();
     }
-  }, 60);
+  });
 
   sound.start();
   lastSecondTicked = -1;
@@ -705,6 +732,16 @@ function renderRevealTypedSection(wordMatches: readonly WordMatchEntry[], freeTe
 function renderRevealGrid(): void {
   const grid = mustEl<HTMLElement>('revealGrid');
   grid.innerHTML = '';
+
+  const count = appState.currentItems.length;
+  grid.className =
+    count <= 12
+      ? 'grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-2.5'
+      : count <= 16
+        ? 'grid grid-cols-4 gap-2 sm:gap-2.5'
+        : count <= 20
+          ? 'grid grid-cols-4 sm:grid-cols-5 gap-2 sm:gap-2.5'
+          : 'grid grid-cols-4 sm:grid-cols-6 gap-2 sm:gap-2.5';
 
   appState.currentItems.forEach((item, idx) => {
     const isChecked = appState.checkedIds.has(item.id);
