@@ -49,6 +49,7 @@ const appState = {
   currentRoundId: null as string | null,
   lastExportedDrawingUrl: null as string | null,
   lastWordMatches: [] as WordMatchEntry[],
+  lastBrushTool: 'pen' as Exclude<DrawTool, 'eraser'>,
 };
 
 // DOM References
@@ -77,7 +78,12 @@ const typedCountBadge = mustEl<HTMLElement>('typedCountBadge');
 
 const drawBoard = new DrawingBoard(
   mustEl<HTMLCanvasElement>('drawCanvas'),
-  mustEl<HTMLElement>('canvasContainer')
+  mustEl<HTMLElement>('canvasContainer'),
+  {
+    onDrawStart: (tool) => sound.startDrawSound(tool),
+    onDrawMove: (speed, tool) => sound.updateDrawSound(speed, tool),
+    onDrawEnd: () => sound.stopDrawSound(),
+  }
 );
 
 let confirmCallback: (() => void) | null = null;
@@ -490,10 +496,15 @@ function setRecallLockState(locked: boolean): void {
   clearTypedBtn.disabled = locked;
 
   mustEl<HTMLButtonElement>('toolPenBtn').disabled = locked;
+  mustEl<HTMLButtonElement>('toolPencilBtn').disabled = locked;
+  mustEl<HTMLButtonElement>('toolMarkerBtn').disabled = locked;
   mustEl<HTMLButtonElement>('toolEraserBtn').disabled = locked;
   mustEl<HTMLButtonElement>('toolUndoBtn').disabled = locked;
   mustEl<HTMLButtonElement>('toolClearCanvasBtn').disabled = locked;
   mustEl<HTMLElement>('canvasLockOverlay').classList.toggle('hidden', !locked);
+  if (locked) {
+    sound.stopDrawSound();
+  }
 
   mustEl<HTMLElement>('lockedBanner').classList.toggle('hidden', !locked);
   mustEl<HTMLElement>('finishRecallBtn').classList.toggle('hidden', locked);
@@ -655,20 +666,23 @@ function renderTypedChips(): void {
    Drawing Toolbar Controls
 ===================================================================== */
 function setActiveToolUI(tool: DrawTool): void {
-  const penBtn = mustEl<HTMLButtonElement>('toolPenBtn');
-  const eraserBtn = mustEl<HTMLButtonElement>('toolEraserBtn');
+  const buttons: Record<DrawTool, HTMLButtonElement> = {
+    pen: mustEl<HTMLButtonElement>('toolPenBtn'),
+    pencil: mustEl<HTMLButtonElement>('toolPencilBtn'),
+    marker: mustEl<HTMLButtonElement>('toolMarkerBtn'),
+    eraser: mustEl<HTMLButtonElement>('toolEraserBtn'),
+  };
 
-  if (tool === 'pen') {
-    penBtn.className =
-      'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-400 text-white transition disabled:opacity-40';
-    eraserBtn.className =
-      'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition disabled:opacity-40';
-  } else {
-    eraserBtn.className =
-      'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-400 text-white transition disabled:opacity-40';
-    penBtn.className =
-      'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition disabled:opacity-40';
-  }
+  (Object.keys(buttons) as DrawTool[]).forEach((key) => {
+    const btn = buttons[key];
+    if (key === tool) {
+      btn.className =
+        'px-2 sm:px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-400 text-white transition disabled:opacity-40';
+    } else {
+      btn.className =
+        'px-2 sm:px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition disabled:opacity-40';
+    }
+  });
 }
 
 function setActiveColorUI(hex: string): void {
@@ -983,11 +997,16 @@ function bindEvents(): void {
   clearTypedBtn.addEventListener('click', clearAllTypedWords);
 
   // Drawing toolbar
-  mustEl<HTMLButtonElement>('toolPenBtn').addEventListener('click', () => {
-    drawBoard.setTool('pen');
-    setActiveToolUI('pen');
+  const selectBrush = (brush: Exclude<DrawTool, 'eraser'>) => {
+    appState.lastBrushTool = brush;
+    drawBoard.setTool(brush);
+    setActiveToolUI(brush);
     sound.click();
-  });
+  };
+
+  mustEl<HTMLButtonElement>('toolPenBtn').addEventListener('click', () => selectBrush('pen'));
+  mustEl<HTMLButtonElement>('toolPencilBtn').addEventListener('click', () => selectBrush('pencil'));
+  mustEl<HTMLButtonElement>('toolMarkerBtn').addEventListener('click', () => selectBrush('marker'));
 
   mustEl<HTMLButtonElement>('toolEraserBtn').addEventListener('click', () => {
     drawBoard.setTool('eraser');
@@ -1012,8 +1031,8 @@ function bindEvents(): void {
     dot.addEventListener('click', () => {
       const hex = dot.dataset.color;
       if (!hex || appState.recallLocked) return;
-      drawBoard.setColor(hex);
-      setActiveToolUI('pen');
+      drawBoard.setColor(hex, appState.lastBrushTool);
+      setActiveToolUI(appState.lastBrushTool);
       setActiveColorUI(hex);
       sound.click();
     });

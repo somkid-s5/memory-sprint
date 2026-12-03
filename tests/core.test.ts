@@ -3,6 +3,11 @@ import { ITEM_POOL } from '../src/data/items';
 import { pickRoundItems } from '../src/core/shuffle';
 import { matchTypedWords, parseInputWords } from '../src/core/matching';
 import {
+  computeDynamicWidth,
+  deterministicHash,
+  getBrushAudioProfile,
+} from '../src/core/strokeMath';
+import {
   clearHistory,
   DEFAULT_SETTINGS,
   getStatsSummary,
@@ -152,5 +157,82 @@ describe('storage settings & history', () => {
 
     clearHistory(storage);
     expect(loadHistory(storage)).toHaveLength(0);
+  });
+});
+
+describe('strokeMath brushes & audio profiles', () => {
+  it('tapers pen stroke thinner at higher velocity and responds to stylus pressure', () => {
+    const slowPen = computeDynamicWidth({
+      baseSize: 6,
+      tool: 'pen',
+      speedPxPerMs: 0.1,
+      pressure: 0,
+      prevWidth: 0,
+      isStylus: false,
+    });
+    const fastPen = computeDynamicWidth({
+      baseSize: 6,
+      tool: 'pen',
+      speedPxPerMs: 2.0,
+      pressure: 0,
+      prevWidth: 0,
+      isStylus: false,
+    });
+    expect(slowPen).toBeGreaterThan(fastPen);
+
+    const lightStylus = computeDynamicWidth({
+      baseSize: 6,
+      tool: 'pen',
+      speedPxPerMs: 0.5,
+      pressure: 0.2,
+      prevWidth: 0,
+      isStylus: true,
+    });
+    const heavyStylus = computeDynamicWidth({
+      baseSize: 6,
+      tool: 'pen',
+      speedPxPerMs: 0.5,
+      pressure: 0.9,
+      prevWidth: 0,
+      isStylus: true,
+    });
+    expect(heavyStylus).toBeGreaterThan(lightStylus);
+  });
+
+  it('scales marker and eraser widths appropriately and provides valid audio profiles', () => {
+    const markerW = computeDynamicWidth({
+      baseSize: 6,
+      tool: 'marker',
+      speedPxPerMs: 0.5,
+      pressure: 0,
+      prevWidth: 0,
+      isStylus: false,
+    });
+    const eraserW = computeDynamicWidth({
+      baseSize: 6,
+      tool: 'eraser',
+      speedPxPerMs: 0.5,
+      pressure: 0,
+      prevWidth: 0,
+      isStylus: false,
+    });
+    expect(markerW).toBeGreaterThanOrEqual(15);
+    expect(eraserW).toBeGreaterThanOrEqual(24);
+
+    for (const tool of ['pen', 'pencil', 'marker', 'eraser'] as const) {
+      const profile = getBrushAudioProfile(tool);
+      expect(profile.maxFreq).toBeGreaterThan(profile.baseFreq);
+      expect(profile.maxGain).toBeGreaterThan(0);
+    }
+  });
+
+  it('produces reproducible deterministicHash values in [0, 1)', () => {
+    const a = deterministicHash(0.42, 7);
+    const b = deterministicHash(0.42, 7);
+    const c = deterministicHash(0.42, 8);
+    expect(a).toBe(b);
+    expect(a).not.toBe(c);
+    expect(a).toBeGreaterThanOrEqual(0);
+    expect(a).toBeLessThan(1);
   });
 });
