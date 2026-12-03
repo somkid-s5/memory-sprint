@@ -40,6 +40,7 @@ export interface StorageLike {
 
 const SETTINGS_KEY = 'jamgeng_v1_settings';
 const HISTORY_KEY = 'jamgeng_v1_history';
+const DECK_KEY = 'jamgeng_v1_deck';
 const MAX_HISTORY_RECORDS = 30;
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -186,4 +187,57 @@ export function getStatsSummary(history: readonly RoundRecord[]): StatsSummary {
     bestPercent: best.percent,
     averagePercent: Math.round(sumPercent / history.length),
   };
+}
+
+type DeckMap = Partial<Record<ItemCategory, number[]>>;
+
+function loadDeckMap(storage: StorageLike | null): DeckMap {
+  if (!storage) return {};
+  try {
+    const raw = storage.getItem(DECK_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as DeckMap) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function loadUsedDeck(category: ItemCategory, customStorage?: StorageLike): number[] {
+  const storage = resolveStorage(customStorage);
+  const map = loadDeckMap(storage);
+  const arr = map[category];
+  return Array.isArray(arr) ? arr.filter((n) => typeof n === 'number') : [];
+}
+
+export function saveUsedDeck(
+  category: ItemCategory,
+  usedIds: readonly number[],
+  customStorage?: StorageLike
+): void {
+  const storage = resolveStorage(customStorage);
+  if (!storage) return;
+  try {
+    const map = loadDeckMap(storage);
+    map[category] = [...usedIds];
+    storage.setItem(DECK_KEY, JSON.stringify(map));
+  } catch {
+    // ข้ามหากพื้นที่เก็บข้อมูลเต็ม
+  }
+}
+
+export function resetUsedDeck(category?: ItemCategory, customStorage?: StorageLike): void {
+  const storage = resolveStorage(customStorage);
+  if (!storage) return;
+  try {
+    if (!category) {
+      storage.removeItem(DECK_KEY);
+      return;
+    }
+    const map = loadDeckMap(storage);
+    delete map[category];
+    storage.setItem(DECK_KEY, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
 }

@@ -4,6 +4,8 @@ export interface WordMatchEntry {
   word: string;
   itemId: number | null;
   itemName: string | null;
+  fromPreviousRound?: boolean;
+  previousItemName?: string | null;
 }
 
 export interface MatchResult {
@@ -101,4 +103,32 @@ export function matchTypedWords(
   });
 
   return { matchedItemIds, wordMatches };
+}
+
+/**
+ * ตรวจสอบคำที่ไม่ได้ตรงกับรอบปัจจุบันว่าเผลอจำมาจากรอบก่อนหน้าหรือไม่ (Proactive Interference)
+ */
+export function annotatePreviousRoundMatches(
+  wordMatches: readonly WordMatchEntry[],
+  previousItems: readonly MemoryItem[]
+): WordMatchEntry[] {
+  if (previousItems.length === 0) {
+    return wordMatches.map((entry) => ({ ...entry }));
+  }
+
+  return wordMatches.map((entry) => {
+    if (entry.itemId !== null) {
+      return { ...entry };
+    }
+    const prevCheck = matchTypedWords(previousItems, [entry.word]);
+    const prevHit = prevCheck.wordMatches[0];
+    if (prevHit && prevHit.itemId !== null) {
+      return {
+        ...entry,
+        fromPreviousRound: true,
+        previousItemName: prevHit.itemName,
+      };
+    }
+    return { ...entry };
+  });
 }

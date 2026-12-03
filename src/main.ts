@@ -1,14 +1,22 @@
 import './styles/main.css';
 import { CATEGORY_META, ITEM_POOL, type ItemCategory, type MemoryItem } from './data/items';
-import { pickRoundItems } from './core/shuffle';
-import { matchTypedWords, parseInputWords, type WordMatchEntry } from './core/matching';
+import { pickDeckItems } from './core/shuffle';
+import {
+  annotatePreviousRoundMatches,
+  matchTypedWords,
+  parseInputWords,
+  type WordMatchEntry,
+} from './core/matching';
 import {
   clearHistory,
   getStatsSummary,
   loadHistory,
   loadSettings,
+  loadUsedDeck,
   recordRound,
+  resetUsedDeck,
   saveSettings,
+  saveUsedDeck,
   updateRoundScore,
   type GameSettings,
   type RecallMode,
@@ -42,7 +50,7 @@ const appState = {
   screen: 'home' as ScreenName,
   settings: { ...initialSettings } as GameSettings,
   currentItems: [] as MemoryItem[],
-  previousItemIds: [] as number[],
+  previousRoundItems: [] as MemoryItem[],
   recallLocked: false,
   typedWords: [] as string[],
   checkedIds: new Set<number>(),
@@ -175,6 +183,19 @@ function syncSettingsToInputs(): void {
   step1Summary.textContent = `ดูภาพ ${appState.settings.itemCount} รูปใน ${appState.settings.memorizeSeconds} วิ`;
 }
 
+function updateDeckStatusUI(): void {
+  const cat = appState.settings.category;
+  const categoryPool =
+    cat === 'all' ? ITEM_POOL : ITEM_POOL.filter((item) => item.category === cat);
+  const validIds = new Set(categoryPool.map((item) => item.id));
+  const usedIds = loadUsedDeck(cat).filter((id) => validIds.has(id));
+  const total = categoryPool.length;
+  const remaining = Math.max(0, total - new Set(usedIds).size);
+
+  mustEl<HTMLElement>('deckStatusText').textContent = `สำรับไม่ซ้ำ • เหลือภาพใหม่ ${remaining}/${total}`;
+  mustEl<HTMLButtonElement>('resetDeckBtn').classList.toggle('hidden', usedIds.length === 0);
+}
+
 function readAndPersistSettings(): void {
   appState.settings.itemCount = parseInt(settingCount.value, 10) || 20;
   appState.settings.memorizeSeconds = parseInt(settingMemorizeTime.value, 10) || 20;
@@ -182,12 +203,14 @@ function readAndPersistSettings(): void {
   appState.settings.category = (settingCategory.value as ItemCategory) || 'all';
   saveSettings(appState.settings);
   step1Summary.textContent = `ดูภาพ ${appState.settings.itemCount} รูปใน ${appState.settings.memorizeSeconds} วิ`;
+  updateDeckStatusUI();
 }
 
 function goHomeDirect(): void {
   timer.stop();
   showScreen('home');
   updateStatsUI();
+  updateDeckStatusUI();
   sound.click();
 }
 
@@ -314,13 +337,25 @@ function startMemorizePhase(): void {
   timer.stop();
   readAndPersistSettings();
 
-  appState.currentItems = pickRoundItems(
+  if (appState.currentItems.length > 0) {
+    appState.previousRoundItems = [...appState.currentItems];
+  }
+
+  const cat = appState.settings.category;
+  const deckResult = pickDeckItems(
     ITEM_POOL,
     appState.settings.itemCount,
-    appState.settings.category,
-    appState.previousItemIds
+    cat,
+    loadUsedDeck(cat),
+    appState.previousRoundItems.map((i) => i.id)
   );
-  appState.previousItemIds = appState.currentItems.map((item) => item.id);
+  appState.currentItems = deckResult.items;
+  saveUsedDeck(cat, deckResult.nextUsedIds);
+  updateDeckStatusUI();
+
+  if (deckResult.deckReshuffled) {
+    showToast('🃏 วนครบสำรับแล้ว! สับสำรับภาพใหม่เรียบร้อย ✨');
+  }
 
   // รีเซ็ตสถานะรอบใหม่
   appState.typedWords = [];
@@ -724,14 +759,29 @@ function renderRevealTypedSection(wordMatches: readonly WordMatchEntry[], freeTe
   } else {
     wordMatches.forEach((entry) => {
       const isHit = entry.itemId !== null;
+      const isFromPrev = !isHit && entry.fromPreviousRound === true;
       const span = document.createElement('span');
-      span.className = isHit
-        ? 'inline-flex items-center gap-1 bg-emerald-100 border border-emerald-300 text-emerald-700 text-xs sm:text-sm font-bold px-3 py-1 rounded-full'
-        : 'inline-flex items-center gap-1 bg-white border border-slate-200 text-slate-600 text-xs sm:text-sm font-medium px-3 py-1 rounded-full';
-      span.textContent = isHit ? `✅ ${entry.word}` : entry.word;
-      if (isHit && entry.itemName) {
-        span.title = `ตรงกับภาพ: ${entry.itemName}`;
+
+      if (isHit) {
+        span.className =
+          'inline-flex items-center gap-1 bg-emerald-100 border border-emerald-300 text-emerald-700 text-xs sm:text-sm font-bold px-3 py-1 rounded-full';
+        span.textContent = `✅ ${entry.word}`;
+        if (entry.itemName) {
+          span.title = `ตรงกับภาพ: ${entry.itemName}`;
+        }
+      } else if (isFromPrev) {
+        span.className =
+          'inline-flex items-center gap-1 bg-amber-50 border border-amber-300 text-amber-700 text-xs sm:text-sm font-semibold px-3 py-1 rounded-full';
+        span.textContent = `🔁 ${entry.word} (รอบก่อน)`;
+        if (entry.previousItemName) {
+          span.title = `คำนี้เคยออกในรอบที่แล้ว: ${entry.previousItemName}`;
+        }
+      } else {
+        span.className =
+          'inline-flex items-center gap-1 bg-white border border-slate-200 text-slate-600 text-xs sm:text-sm font-medium px-3 py-1 rounded-full';
+        span.textContent = entry.word;
       }
+
       list.appendChild(span);
     });
   }
@@ -879,10 +929,14 @@ function goToRevealPhase(): void {
   const allTypedWords = [...appState.typedWords, ...freeWords];
 
   const matchResult = matchTypedWords(appState.currentItems, allTypedWords);
+  const annotatedMatches = annotatePreviousRoundMatches(
+    matchResult.wordMatches,
+    appState.previousRoundItems
+  );
   appState.checkedIds = new Set(matchResult.matchedItemIds);
-  appState.lastWordMatches = matchResult.wordMatches;
+  appState.lastWordMatches = annotatedMatches;
 
-  renderRevealTypedSection(matchResult.wordMatches, freeText);
+  renderRevealTypedSection(annotatedMatches, freeText);
 
   const drawURL = drawBoard.exportDataURL();
   appState.lastExportedDrawingUrl = drawURL;
@@ -973,9 +1027,15 @@ function bindEvents(): void {
     if (cb) cb();
   });
 
-  // Home settings
+  // Home settings & deck reset
   [settingCount, settingMemorizeTime, settingRecallTime, settingCategory].forEach((sel) => {
     sel.addEventListener('change', readAndPersistSettings);
+  });
+  mustEl<HTMLButtonElement>('resetDeckBtn').addEventListener('click', () => {
+    resetUsedDeck(appState.settings.category);
+    updateDeckStatusUI();
+    sound.click();
+    showToast('🔀 สับสำรับใหม่เรียบร้อย พร้อมลุยภาพชุดใหม่!');
   });
   mustEl<HTMLButtonElement>('startGameBtn').addEventListener('click', startMemorizePhase);
 
@@ -1143,6 +1203,7 @@ function bindEvents(): void {
 function init(): void {
   syncSettingsToInputs();
   updateStatsUI();
+  updateDeckStatusUI();
   bindEvents();
 }
 

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ITEM_POOL } from '../src/data/items';
-import { pickRoundItems } from '../src/core/shuffle';
-import { matchTypedWords, parseInputWords } from '../src/core/matching';
+import { pickDeckItems, pickRoundItems } from '../src/core/shuffle';
+import {
+  annotatePreviousRoundMatches,
+  matchTypedWords,
+  parseInputWords,
+} from '../src/core/matching';
 import {
   computeDynamicWidth,
   deterministicHash,
@@ -13,8 +17,11 @@ import {
   getStatsSummary,
   loadHistory,
   loadSettings,
+  loadUsedDeck,
   recordRound,
+  resetUsedDeck,
   saveSettings,
+  saveUsedDeck,
   updateRoundScore,
   type StorageLike,
 } from '../src/core/storage';
@@ -264,5 +271,71 @@ describe('strokeMath brushes & audio profiles', () => {
     expect(a).not.toBe(c);
     expect(a).toBeGreaterThanOrEqual(0);
     expect(a).toBeLessThan(1);
+  });
+});
+
+describe('no-repeat 180-item deck & previous-round interference hints', () => {
+  it('deals 9 consecutive 20-item rounds (180 items) with zero repeats, then reshuffles cleanly on round 10', () => {
+    const seenIds = new Set<number>();
+    let usedIds: number[] = [];
+    let lastRoundIds: number[] = [];
+
+    for (let round = 1; round <= 9; round++) {
+      const res = pickDeckItems(ITEM_POOL, 20, 'all', usedIds, lastRoundIds);
+      expect(res.items).toHaveLength(20);
+      expect(res.deckReshuffled).toBe(false);
+      expect(res.remainingAfter).toBe(ITEM_POOL.length - round * 20);
+
+      for (const item of res.items) {
+        expect(seenIds.has(item.id)).toBe(false);
+        seenIds.add(item.id);
+      }
+      usedIds = res.nextUsedIds;
+      lastRoundIds = res.items.map((i) => i.id);
+    }
+
+    expect(seenIds.size).toBe(180);
+
+    // Round 10 should trigger a reshuffle while avoiding Round 9's items
+    const round10 = pickDeckItems(ITEM_POOL, 20, 'all', usedIds, lastRoundIds);
+    expect(round10.items).toHaveLength(20);
+    expect(round10.deckReshuffled).toBe(true);
+    const overlapWithRound9 = round10.items.filter((i) => lastRoundIds.includes(i.id));
+    expect(overlapWithRound9).toHaveLength(0);
+  });
+
+  it('persists and resets deck used IDs per category in storage', () => {
+    const storage = createMockStorage();
+    expect(loadUsedDeck('all', storage)).toEqual([]);
+
+    saveUsedDeck('all', [1, 2, 3], storage);
+    saveUsedDeck('clothing', [161, 162], storage);
+    expect(loadUsedDeck('all', storage)).toEqual([1, 2, 3]);
+    expect(loadUsedDeck('clothing', storage)).toEqual([161, 162]);
+
+    resetUsedDeck('all', storage);
+    expect(loadUsedDeck('all', storage)).toEqual([]);
+    expect(loadUsedDeck('clothing', storage)).toEqual([161, 162]);
+
+    resetUsedDeck(undefined, storage);
+    expect(loadUsedDeck('clothing', storage)).toEqual([]);
+  });
+
+  it('flags missed words that came from the previous round without flagging current hits', () => {
+    const currentItems = ITEM_POOL.filter((i) => [1, 2, 3].includes(i.id)); // แอปเปิ้ล, กล้วย, แตงโม
+    const prevItems = ITEM_POOL.filter((i) => [15, 110].includes(i.id)); // แมว, ไขควง
+
+    const match = matchTypedWords(currentItems, ['กล้วย', 'แมว', 'ช้าง']);
+    const annotated = annotatePreviousRoundMatches(match.wordMatches, prevItems);
+
+    expect(annotated[0].itemId).toBe(2);
+    expect(annotated[0].fromPreviousRound).toBeUndefined();
+
+    expect(annotated[1].itemId).toBeNull();
+    expect(annotated[1].fromPreviousRound).toBe(true);
+    expect(annotated[1].previousItemName).toBe('แมว');
+
+    expect(annotated[2].itemId).toBeNull();
+    expect(annotated[2].fromPreviousRound).toBeUndefined();
   });
 });
