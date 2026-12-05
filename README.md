@@ -31,6 +31,18 @@ A browser-based visual recall trainer designed for timed memory competitions. Pr
 
 
 
+
+<!-- readme-gallery:start -->
+## Live website screenshots
+
+Captured from the public website by the repository screenshot workflow.
+
+### Memory training setup
+
+![Memory training setup](assets/readme/screenshots/home.png)
+
+<!-- readme-gallery:end -->
+
 ## Tech stack
 
 TypeScript 5.8, Vite 6, Tailwind CSS 4, HTML Canvas, Web Audio API, browser localStorage and Vitest.
