@@ -1,0 +1,65 @@
+name: Capture README gallery
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/readme-gallery.yml'
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated screenshot tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/readme-capture" --no-audit --no-fund playwright@1.55.0
+          "$RUNNER_TEMP/readme-capture/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Capture public pages
+        run: |
+          mkdir -p assets/readme/screenshots
+          node <<'NODE'
+          const { chromium } = require(process.env.RUNNER_TEMP + '/readme-capture/node_modules/playwright');
+          const fs = require('node:fs');
+          const pages = [["home","https://jamgeng.smart-th.com/","Memory training setup"]];
+          (async () => {
+            const browser = await chromium.launch({headless:true});
+            const page = await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+            let gallery = '\n<!-- readme-gallery:start -->\n## Live website screenshots\n\nCaptured from the public website by the repository screenshot workflow.\n\n';
+            let count=0;
+            try {
+              for(const [name,url,title] of pages) {
+                try {
+                  const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
+                  if(!response || !response.ok() || new URL(page.url()).hostname!==new URL(url).hostname) throw Error('Unexpected response');
+                  await page.locator('body').waitFor({state:'visible'});
+                  await page.evaluate(()=>document.fonts.ready);
+                  await page.waitForTimeout(1500);
+                  const body=await page.locator('body').innerText();
+                  if(body.trim().length<35 || /application error|404: this page could not be found|deployment not found|this deployment is protected/i.test(body)) throw Error('Invalid page');
+                  await page.screenshot({path:'assets/readme/screenshots/'+name+'.png',animations:'disabled'});
+                  gallery+='### '+title+'\n\n!['+title+'](assets/readme/screenshots/'+name+'.png)\n\n';
+                  count++;
+                } catch(error) { console.warn(url,error.message); }
+              }
+            } finally { await browser.close(); }
+            if(!count) throw Error('No validated captures');
+            gallery+='<!-- readme-gallery:end -->\n';
+            const readme=fs.readFileSync('README.md','utf8').replace(/\n?<!-- readme-gallery:start -->[\s\S]*?<!-- readme-gallery:end -->\n?/g,'');
+            const index=readme.indexOf('\n## Tech stack');
+            fs.writeFileSync('README.md',index<0 ? readme.trimEnd()+'\n'+gallery : readme.slice(0,index)+'\n'+gallery+readme.slice(index));
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - name: Commit verified captures
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md assets/readme/screenshots
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: refresh actual public website screenshots"
+            git push
+          fi
