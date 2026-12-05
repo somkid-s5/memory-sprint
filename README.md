@@ -25,18 +25,10 @@ A browser-based visual recall trainer designed for timed memory competitions. Pr
 - Exact and safe fuzzy matching, manual score correction, downloadable score cards and drawing exports.
 - Local history for up to 30 rounds, averages and best scores.
 
-## Product preview
-
-[Open the live game](https://jamgeng.smart-th.com). The cover incorporates a live screenshot of the training setup screen. The game interface remains Thai by design; this README is English.
-
-
-
-
-
 <!-- readme-gallery:start -->
-## Live website screenshots
+## Product screenshots
 
-Captured from the public website by the repository screenshot workflow.
+The public game uses a Thai interface. The gallery shows one full practice round, from setup to answer review. The recall example uses sample input.
 
 ### Memory training setup
 
