@@ -4,7 +4,7 @@
 
 **A timed visual memory training game**
 
-[![Memory Sprint cover](assets/readme/cover.svg)](https://jamgeng.smart-th.com)
+[![Memory Sprint product cover](assets/readme/cover.svg)](https://jamgeng.smart-th.com)
 
 [Play the game](https://jamgeng.smart-th.com) · [Thai documentation](README.th.md)
 
@@ -27,7 +27,7 @@ A browser-based visual recall trainer designed for timed memory competitions. Pr
 
 ## Product preview
 
-[Open the live game](https://jamgeng.smart-th.com). The branded cover summarizes implemented features; it is not a capture of the application.
+[Open the live game](https://jamgeng.smart-th.com). The cover incorporates a live screenshot of the training setup screen. The game interface remains Thai by design; this README is English.
 
 
 
