@@ -1,45 +1,68 @@
-# 🧠 น้องจำเก่ง (Memory Sprint)
+<div align="center">
 
-เว็บแอปพลิเคชันเกมฝึกสมองประลองความจำ 20 ภาพ สำหรับซ้อมแข่งขันความจำ รองรับทั้ง **การพิมพ์จดคำตอบ** และ **การวาด/เขียนด้วยมือ** พร้อมจับเวลาแม่นยำ ตรวจเฉลยอัตโนมัติ และบันทึกสถิติการฝึกซ้อม
+# Memory Sprint — Nong Jam Geng
 
-🌐 **Live Site:** [https://jamgeng.smart-th.com](https://jamgeng.smart-th.com)
+**A timed visual memory training game**
 
----
+[![Memory Sprint cover](assets/readme/cover.svg)](https://jamgeng.smart-th.com)
 
-## ✨ ความสามารถหลัก
+[Play the game](https://jamgeng.smart-th.com) · [Thai documentation](README.th.md)
 
-- **คลังภาพ 180 ภาพ 7 หมวดหมู่** (อุปกรณ์/เครื่องมือ/ของใช้, เสื้อผ้าและเครื่องแต่งกาย, อาหารและผลไม้, สัตว์น่ารัก, ธรรมชาติ, ยานพาหนะ, ดนตรีและกีฬา) พร้อมระบบสุ่มลดการซ้ำกับรอบก่อนหน้า
-- **ตั้งค่าการฝึกได้ยืดหยุ่น**: เลือกจำนวนภาพ (`12 / 16 / 20 / 24`), เวลาจำ (`10–45 วิ`), เวลาจด (`20–60 วิ`) และบันทึกการตั้งค่าไว้ในเบราว์เซอร์
-- **นาฬิกาจับเวลาแม่นยำ**: อ้างอิง `performance.now()` + `requestAnimationFrame` พร้อมแถบความคืบหน้าลื่นไหลและเสียงเตือน 5 วินาทีสุดท้าย (Web Audio API)
-- **จดได้ 2 รูปแบบพร้อมกัน**:
-  - ⌨️ **พิมพ์จด**: ช่องเพิ่มคำเร็วรองรับภาษาไทย (IME composition guard) + ช่องโน้ตอิสระ
-  - 🎨 **วาด/เขียนจด**: กระดาน HTML5 Canvas รองรับเมาส์/นิ้ว/Stylus ด้วย Pointer Events, เปลี่ยนสี/ขนาดเส้น, ยางลบ, Undo (`Ctrl+Z`) และล็อกกระดานทันทีเมื่อหมดเวลา
-- **ตรวจคำตอบ & แชร์ผลคะแนน**:
-  - จับคู่คำที่พิมพ์กับเฉลยอัตโนมัติแบบ 2 ขั้น (Exact + Safe Fuzzy) และกดติ๊กถูก/ยกเลิกเองได้
-  - คัดลอกสรุปผลคะแนน, ดาวน์โหลดการ์ดสรุปผล PNG, และดาวน์โหลดภาพวาดเก็บไว้
-  - บันทึกประวัติการเล่นสูงสุด 30 รอบล่าสุดพร้อมค่าเฉลี่ยและสถิติสูงสุดใน `localStorage`
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript) ![Vite](https://img.shields.io/badge/Vite-6-646cff?logo=vite) ![Vitest](https://img.shields.io/badge/Vitest-3-729b1b?logo=vitest)
 
----
+</div>
 
-## 🛠️ การพัฒนาในเครื่อง (Local Development)
+## Overview
+
+A browser-based visual recall trainer designed for timed memory competitions. Practice with a configurable deck, memorize images, record answers by typing or drawing, review matches and track progress. The current deck contains 180 items and persists the no-repeat sequence across rounds, with previous-round recall hints.
+
+## Features
+
+- 180 visual items in seven categories; persistent deck with reduced repetition.
+- Configurable round size (12, 16, 20 or 24), memorization time (10–45 seconds) and recall time (20–60 seconds).
+- Accurate elapsed-time tracking using `performance.now()` and animation frames, with optional countdown sounds.
+- Thai-friendly typed recall, free-form notes, and a pointer-enabled drawing canvas with undo and eraser.
+- Exact and safe fuzzy matching, manual score correction, downloadable score cards and drawing exports.
+- Local history for up to 30 rounds, averages and best scores.
+
+## Product preview
+
+[Open the live game](https://jamgeng.smart-th.com). The branded cover summarizes implemented features; it is not a capture of the application.
+
+
+
+## Tech stack
+
+TypeScript 5.8, Vite 6, Tailwind CSS 4, HTML Canvas, Web Audio API, browser localStorage and Vitest.
+
+## Local development
 
 ```bash
-# 1. ติดตั้ง dependencies
-npm install
-
-# 2. รันโหมดพัฒนา
+npm ci
 npm run dev
+```
 
-# 3. ตรวจสอบ TypeScript และรัน Unit Tests
+## Verification
+
+```bash
 npm run typecheck
 npm test
-
-# 4. สร้างไฟล์ Production (dist/)
 npm run build
 ```
 
----
+The repository's deployment workflow runs these checks before publishing to GitHub Pages. See [CI and deployment results](https://github.com/somkid-s5/memory-sprint/actions).
 
-## 🚀 การ Deploy
+## Project structure
 
-โปรเจกต์นี้ใช้ GitHub Actions (`.github/workflows/deploy.yml`) ในการรัน `typecheck`, `test`, `build` และ deploy ขึ้น **GitHub Pages** อัตโนมัติเมื่อ push เข้า branch `main` โดยผูก Custom Domain ไว้ที่ `jamgeng.smart-th.com` (CNAME -> `somkid-s5.github.io`)
+| Path | Purpose |
+| --- | --- |
+| `src/main.ts` | Application screens and round flow |
+| `src/core/` | Timer, matching, shuffle, canvas, audio, sharing and storage |
+| `src/data/items.ts` | Visual item catalog |
+| `src/styles/` | Interface styling |
+| `tests/` | Unit tests |
+
+## Deployment and limitations
+
+The production build is hosted on GitHub Pages with the custom domain `jamgeng.smart-th.com`. History and settings are browser-local; no account or cross-device synchronization is included. This is a practice tool, not a clinical cognitive assessment.
+
