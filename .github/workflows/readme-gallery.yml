@@ -46,6 +46,25 @@ jobs:
                   await page.screenshot({path:'assets/readme/screenshots/'+name+'.png',animations:'disabled'});
                   gallery+='### '+title+'\n\n!['+title+'](assets/readme/screenshots/'+name+'.png)\n\n';
                   count++;
+                  await page.locator('#startGameBtn').click();
+                  await page.locator('#memorizeGrid .mem-card').first().waitFor({state:'visible'});
+                  await page.waitForTimeout(600);
+                  await page.screenshot({path:'assets/readme/screenshots/memorize.png',animations:'disabled'});
+                  gallery+='### Memorization round\n\n![Memorization round](assets/readme/screenshots/memorize.png)\n\n';
+                  await page.locator('#finishMemorizeBtn').click();
+                  await page.locator('#startRecallBtn').click();
+                  await page.locator('#wordQuickInput').fill('แมว');
+                  await page.locator('#wordQuickInput').press('Enter');
+                  await page.locator('#wordQuickInput').fill('รถ');
+                  await page.locator('#wordQuickInput').press('Enter');
+                  const box=await page.locator('#drawCanvas').boundingBox();
+                  if(box){await page.mouse.move(box.x+60,box.y+60);await page.mouse.down();await page.mouse.move(box.x+180,box.y+130,{steps:12});await page.mouse.up();}
+                  await page.screenshot({path:'assets/readme/screenshots/recall.png',animations:'disabled'});
+                  gallery+='### Typed and drawn recall (sample input)\n\n![Recall workspace](assets/readme/screenshots/recall.png)\n\n';
+                  await page.locator('#finishRecallBtn').click();
+                  await page.locator('#revealGrid button').first().waitFor({state:'visible'});
+                  await page.screenshot({path:'assets/readme/screenshots/results.png',animations:'disabled'});
+                  gallery+='### Answer review\n\n![Answer review](assets/readme/screenshots/results.png)\n\n';
                 } catch(error) { console.warn(url,error.message); }
               }
             } finally { await browser.close(); }
