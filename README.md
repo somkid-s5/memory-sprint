@@ -32,6 +32,7 @@ A browser-based visual recall trainer designed for timed memory competitions. Pr
 
 
 
+
 <!-- readme-gallery:start -->
 ## Live website screenshots
 
@@ -40,6 +41,18 @@ Captured from the public website by the repository screenshot workflow.
 ### Memory training setup
 
 ![Memory training setup](assets/readme/screenshots/home.png)
+
+### Memorization round
+
+![Memorization round](assets/readme/screenshots/memorize.png)
+
+### Typed and drawn recall (sample input)
+
+![Recall workspace](assets/readme/screenshots/recall.png)
+
+### Answer review
+
+![Answer review](assets/readme/screenshots/results.png)
 
 <!-- readme-gallery:end -->
 
